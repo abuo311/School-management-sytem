@@ -38,7 +38,11 @@ services:
         value: https://sms.arkesel.com/sms/api
       - key: PAYSTACK_CURRENCY
         value: GHS
+      - key: ADMISSIONS_APPLICATION_FEE
+        value: "200.00"
       - key: PAYSTACK_CALLBACK_URL
         value: https://school-management-sytem-seven.vercel.app/dashboard/fees
+      - key: PAYSTACK_ADMISSIONS_CALLBACK_URL
+        value: https://school-management-sytem-seven.vercel.app/apply
       - key: PAYSTACK_SUBSCRIPTION_CALLBACK_URL
         value: https://school-management-sytem-seven.vercel.app/dashboard/subscription

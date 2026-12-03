@@ -48,6 +48,14 @@ public class SubscriptionAccessFilter extends OncePerRequestFilter {
             return;
         }
 
+        boolean applicantOnAdmissionsPortal = request.getServletPath().startsWith("/api/admissions/")
+                && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_APPLICANT".equals(authority.getAuthority()));
+        if (applicantOnAdmissionsPortal) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         if (!subscriptionService.hasAccess()) {
             response.setStatus(HttpStatus.PAYMENT_REQUIRED.value());
             response.setContentType("application/json");

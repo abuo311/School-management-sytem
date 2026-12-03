@@ -27,9 +27,15 @@ API.interceptors.request.use((config) => {
     // Updated debugging logs for tracking
     console.log(`[API Request] Path: ${config.url} | Resolved BaseURL: ${baseURL}`);
     
-    // Allow public read-only endpoints without a login token.
-    if (config.method?.toLowerCase() === 'get' &&
-        (config.url.endsWith('/settings') || config.url.endsWith('/subscription/plans'))) {
+    const publicAdmissionEndpoint = [
+        '/admissions/school-info',
+        '/admissions/enquiries',
+        '/admissions/accounts'
+    ].some(path => config.url === path || config.url.endsWith(path));
+
+    // Allow public school information, applicant registration, and enquiries without a login token.
+    if (publicAdmissionEndpoint || (config.method?.toLowerCase() === 'get' &&
+        (config.url.endsWith('/settings') || config.url.endsWith('/subscription/plans')))) {
         return config;
     }
 

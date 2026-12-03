@@ -70,6 +70,13 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/paystack/webhook").permitAll()
                         .requestMatchers("/api/subscription/webhook").permitAll()
+                        .requestMatchers("/api/admissions/school-info", "/api/admissions/enquiries",
+                                "/api/admissions/accounts").permitAll()
+                        .requestMatchers("/api/admissions/applications/mine",
+                                "/api/admissions/applications/*/checkout",
+                                "/api/admissions/applications/verify").hasRole("APPLICANT")
+                        .requestMatchers("/api/admissions/admin/**")
+                                .hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/subscription/plans").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/subscription/status").authenticated()
                         .requestMatchers("/api/subscription/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
@@ -107,6 +114,8 @@ public class WebSecurityConfig {
                         .hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER", "BURSAR")
                         .requestMatchers("/api/paystack/initialize", "/api/paystack/verify")
                         .hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER", "BURSAR")
+                        .requestMatchers("/api/admissions/applications")
+                        .hasRole("APPLICANT")
                         .requestMatchers("/api/payments/**")
                         .hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER", "BURSAR")
                         .requestMatchers("/api/expenses/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER", "BURSAR")

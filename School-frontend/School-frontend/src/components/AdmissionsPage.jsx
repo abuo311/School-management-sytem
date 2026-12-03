@@ -1,0 +1,253 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+    ArrowRight, BookOpen, CheckCircle2, GraduationCap, MapPin, Phone,
+    Mail, School, Send, ShieldCheck
+} from 'lucide-react';
+import API from '../services/api';
+import '../styles/Admissions.css';
+
+const AdmissionsPage = () => {
+    const navigate = useNavigate();
+    const [school, setSchool] = useState(null);
+    const [schoolError, setSchoolError] = useState('');
+    const [accountMode, setAccountMode] = useState('register');
+    const [account, setAccount] = useState({ fullName: '', email: '', password: '' });
+    const [accountError, setAccountError] = useState('');
+    const [accountBusy, setAccountBusy] = useState(false);
+    const [enquiry, setEnquiry] = useState({ name: '', email: '', phone: '', subject: '', message: '' });
+    const [enquirySent, setEnquirySent] = useState(false);
+    const [enquiryError, setEnquiryError] = useState('');
+    const [enquiryBusy, setEnquiryBusy] = useState(false);
+
+    useEffect(() => {
+        API.get('/admissions/school-info')
+            .then(response => setSchool(response.data))
+            .catch(() => setSchoolError('School information is temporarily unavailable. Please try again later.'));
+    }, []);
+
+    const storeSession = (user) => {
+        sessionStorage.setItem('token', user.token);
+        sessionStorage.setItem('userRole', user.role);
+        sessionStorage.setItem('userName', user.username);
+        if (user.fullName) sessionStorage.setItem('fullName', user.fullName);
+        if (user.profilePhoto) sessionStorage.setItem('profilePhoto', user.profilePhoto);
+        sessionStorage.setItem('isAuthenticated', 'true');
+        sessionStorage.setItem('appLastActivityAt', String(Date.now()));
+        window.dispatchEvent(new Event('app:authenticated'));
+    };
+
+    const handleAccountSubmit = async (event) => {
+        event.preventDefault();
+        setAccountBusy(true);
+        setAccountError('');
+        try {
+            if (accountMode === 'register') {
+                await API.post('/admissions/accounts', account);
+            }
+            const response = await API.post('/auth/login', {
+                username: account.email.trim().toLowerCase(),
+                password: account.password
+            });
+            if (response.data?.role !== 'APPLICANT' || !response.data?.token) {
+                throw new Error('This portal is for applicant accounts. Use the staff sign-in page for school staff.');
+            }
+            storeSession(response.data);
+            navigate('/apply', { replace: true });
+        } catch (error) {
+            setAccountError(error.message === 'This portal is for applicant accounts. Use the staff sign-in page for school staff.'
+                ? error.message
+                : error.response?.data?.message || (
+                    accountMode === 'register'
+                        ? 'We could not create your account. Check your details or sign in if you already registered.'
+                        : 'We could not sign you in. Check your email and password.'
+                ));
+        } finally {
+            setAccountBusy(false);
+        }
+    };
+
+    const handleEnquirySubmit = async (event) => {
+        event.preventDefault();
+        setEnquiryBusy(true);
+        setEnquiryError('');
+        try {
+            await API.post('/admissions/enquiries', enquiry);
+            setEnquirySent(true);
+            setEnquiry({ name: '', email: '', phone: '', subject: '', message: '' });
+        } catch (error) {
+            setEnquiryError(error.response?.data?.message || 'Your enquiry could not be sent. Please try again.');
+        } finally {
+            setEnquiryBusy(false);
+        }
+    };
+
+    const schoolName = school?.schoolName || 'Our School';
+    const schoolAddress = school?.address || 'Contact the school for directions and campus details.';
+
+    return (
+        <main className="admissions-page">
+            <header className="admissions-nav">
+                <Link to="/admissions" className="admissions-brand" aria-label={`${schoolName} admissions home`}>
+                    {school?.logoUrl
+                        ? <img src={school.logoUrl} alt="" />
+                        : <span className="admissions-brand-icon"><GraduationCap size={24} /></span>}
+                    <span>{schoolName}</span>
+                </Link>
+                <nav aria-label="Admissions navigation">
+                    <a href="#about">About</a>
+                    <a href="#enquiry">Enquiries</a>
+                    <a href="#account">Apply</a>
+                    <Link to="/login" className="admissions-nav-login">Staff sign in</Link>
+                </nav>
+            </header>
+
+            <section className="admissions-hero">
+                <div className="admissions-hero-copy">
+                    <span className="admissions-eyebrow"><School size={15} /> Admissions information</span>
+                    <h1>A confident start<br />to a brighter future.</h1>
+                    <p>
+                        Discover a supportive learning community where every learner can grow,
+                        achieve, and find their path.
+                    </p>
+                    <a className="admissions-primary-link" href="#account">
+                        Start an application <ArrowRight size={17} />
+                    </a>
+                    <div className="admissions-hero-note"><ShieldCheck size={16} /> Secure online application and payment</div>
+                </div>
+                <div className="admissions-hero-card">
+                    <div className="admissions-hero-card-icon"><BookOpen size={24} /></div>
+                    <span className="admissions-eyebrow">A place to belong</span>
+                    <h2>{school?.motto || 'Learning, character, and opportunity.'}</h2>
+                    <p>Learn about our school, ask a question, or create an account to apply.</p>
+                    <div className="admissions-hero-card-footer">
+                        <span><CheckCircle2 size={16} /> Applications reviewed by our team</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="about" className="admissions-about admissions-section">
+                <div className="admissions-section-heading">
+                    <span className="admissions-eyebrow">Get to know us</span>
+                    <h2>Everything starts with a good conversation.</h2>
+                    <p>Explore school details below. You can view this information and send an enquiry without creating an account.</p>
+                </div>
+                {schoolError && <div className="alert alert-warning">{schoolError}</div>}
+                <div className="admissions-info-grid">
+                    <article className="admissions-info-card">
+                        <span className="admissions-info-icon"><MapPin size={20} /></span>
+                        <h3>Visit us</h3>
+                        <p>{schoolAddress}</p>
+                    </article>
+                    <article className="admissions-info-card">
+                        <span className="admissions-info-icon"><Phone size={20} /></span>
+                        <h3>Call the school</h3>
+                        <p>{school?.phone || 'Phone details are not currently available.'}</p>
+                    </article>
+                    <article className="admissions-info-card">
+                        <span className="admissions-info-icon"><Mail size={20} /></span>
+                        <h3>Email us</h3>
+                        <p>{school?.email || 'Email details are not currently available.'}</p>
+                    </article>
+                    <article className="admissions-info-card">
+                        <span className="admissions-info-icon"><BookOpen size={20} /></span>
+                        <h3>Current school year</h3>
+                        <p>{school?.academicYear || 'Contact the school for the current academic year.'}{school?.currentTerm ? ` · ${school.currentTerm}` : ''}</p>
+                    </article>
+                </div>
+                {school?.classes?.length > 0 && (
+                    <div className="admissions-levels">
+                        <h3>Classes currently offered</h3>
+                        <div className="admissions-level-list">
+                            {school.classes.map(className => <span key={className}>{className}</span>)}
+                        </div>
+                    </div>
+                )}
+            </section>
+
+            <section id="account" className="admissions-account admissions-section">
+                <div className="admissions-account-intro">
+                    <span className="admissions-eyebrow">Your next step</span>
+                    <h2>Create your applicant account first.</h2>
+                    <p>Sign up with your email address, then complete the learner and guardian details. The application is submitted after the GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')} fee is confirmed by Paystack.</p>
+                    <div className="admissions-fee-tag"><ShieldCheck size={18} /> Secure payment · GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')}</div>
+                </div>
+                <div className="admissions-form-card">
+                    <div className="admissions-form-tabs" role="tablist" aria-label="Applicant account options">
+                        <button type="button" className={accountMode === 'register' ? 'active' : ''} onClick={() => { setAccountMode('register'); setAccountError(''); }}>Create account</button>
+                        <button type="button" className={accountMode === 'login' ? 'active' : ''} onClick={() => { setAccountMode('login'); setAccountError(''); }}>I already have an account</button>
+                    </div>
+                    {accountError && <div className="alert alert-danger py-2 small" role="alert">{accountError}</div>}
+                    <form onSubmit={handleAccountSubmit} className="admissions-form">
+                        {accountMode === 'register' && (
+                            <label>
+                                Your full name
+                                <input className="form-control" value={account.fullName} onChange={event => setAccount({ ...account, fullName: event.target.value })} autoComplete="name" required maxLength={120} />
+                            </label>
+                        )}
+                        <label>
+                            Email address
+                            <input className="form-control" type="email" value={account.email} onChange={event => setAccount({ ...account, email: event.target.value })} autoComplete="email" required maxLength={120} />
+                        </label>
+                        <label>
+                            Password
+                            <input className="form-control" type="password" value={account.password} onChange={event => setAccount({ ...account, password: event.target.value })} autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'} required minLength={8} maxLength={100} />
+                            {accountMode === 'register' && <small className="text-muted">Use at least 8 characters.</small>}
+                        </label>
+                        <button className="btn btn-dark admissions-submit" disabled={accountBusy}>
+                            {accountBusy ? <span className="spinner-border spinner-border-sm me-2" /> : <>{accountMode === 'register' ? 'Create account and continue' : 'Sign in and continue'} <ArrowRight size={16} className="ms-2" /></>}
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section id="enquiry" className="admissions-enquiry admissions-section">
+                <div className="admissions-section-heading">
+                    <span className="admissions-eyebrow">Questions are welcome</span>
+                    <h2>Send us an enquiry.</h2>
+                    <p>No account is needed. Our school team will follow up using the contact details you provide.</p>
+                </div>
+                <div className="admissions-enquiry-layout">
+                    <div className="admissions-enquiry-aside">
+                        <h3>Not ready to apply?</h3>
+                        <p>Ask us about admissions, school life, fees, or anything else you would like to know.</p>
+                        {school?.headMasterName && <p className="admissions-headmaster">School leadership<br /><strong>{school.headMasterName}</strong></p>}
+                    </div>
+                    <div className="admissions-form-card">
+                        {enquirySent ? (
+                            <div className="admissions-success" role="status">
+                                <CheckCircle2 size={34} />
+                                <h3>Thank you for reaching out.</h3>
+                                <p>Your enquiry has been sent to the school. We will be in touch.</p>
+                                <button className="btn btn-outline-dark" type="button" onClick={() => setEnquirySent(false)}>Send another enquiry</button>
+                            </div>
+                        ) : (
+                            <form onSubmit={handleEnquirySubmit} className="admissions-form">
+                                {enquiryError && <div className="alert alert-danger py-2 small" role="alert">{enquiryError}</div>}
+                                <div className="admissions-form-row">
+                                    <label>Your name<input className="form-control" value={enquiry.name} onChange={event => setEnquiry({ ...enquiry, name: event.target.value })} required maxLength={120} /></label>
+                                    <label>Email address<input className="form-control" type="email" value={enquiry.email} onChange={event => setEnquiry({ ...enquiry, email: event.target.value })} required maxLength={150} /></label>
+                                </div>
+                                <div className="admissions-form-row">
+                                    <label>Phone number <span className="text-muted">(optional)</span><input className="form-control" type="tel" value={enquiry.phone} onChange={event => setEnquiry({ ...enquiry, phone: event.target.value })} maxLength={40} /></label>
+                                    <label>Subject<input className="form-control" value={enquiry.subject} onChange={event => setEnquiry({ ...enquiry, subject: event.target.value })} required maxLength={150} /></label>
+                                </div>
+                                <label>Your message<textarea className="form-control" rows="4" value={enquiry.message} onChange={event => setEnquiry({ ...enquiry, message: event.target.value })} required maxLength={2000} /></label>
+                                <button className="btn btn-dark admissions-submit" disabled={enquiryBusy}>
+                                    {enquiryBusy ? <span className="spinner-border spinner-border-sm me-2" /> : <>Send enquiry <Send size={16} className="ms-2" /></>}
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                </div>
+            </section>
+
+            <footer className="admissions-footer">
+                <span>© {new Date().getFullYear()} {schoolName}</span>
+                <Link to="/login">Staff sign in</Link>
+            </footer>
+        </main>
+    );
+};
+
+export default AdmissionsPage;

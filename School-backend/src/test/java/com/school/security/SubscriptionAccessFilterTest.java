@@ -63,4 +63,42 @@ class SubscriptionAccessFilterTest {
         verify(subscriptionService, never()).hasAccess();
         assertEquals(request, chain.getRequest());
     }
+
+    @Test
+    void allowsApplicantAdmissionsRequestsWithoutCheckingSchoolSubscription() throws Exception {
+        SubscriptionService subscriptionService = mock(SubscriptionService.class);
+        SubscriptionAccessFilter filter = new SubscriptionAccessFilter(subscriptionService, new ObjectMapper());
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/admissions/applications/mine");
+        request.setServletPath("/api/admissions/applications/mine");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(
+                        "parent@example.com", null, List.of(new SimpleGrantedAuthority("ROLE_APPLICANT"))));
+
+        filter.doFilter(request, response, chain);
+
+        verify(subscriptionService, never()).hasAccess();
+        assertEquals(request, chain.getRequest());
+    }
+
+    @Test
+    void stillChecksSubscriptionForApplicantOutsideAdmissionsPortal() throws Exception {
+        SubscriptionService subscriptionService = mock(SubscriptionService.class);
+        when(subscriptionService.hasAccess()).thenReturn(false);
+        SubscriptionAccessFilter filter = new SubscriptionAccessFilter(subscriptionService, new ObjectMapper());
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/lms/courses");
+        request.setServletPath("/api/lms/courses");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(
+                        "parent@example.com", null, List.of(new SimpleGrantedAuthority("ROLE_APPLICANT"))));
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(402, response.getStatus());
+        assertNull(chain.getRequest());
+        verify(subscriptionService).hasAccess();
+    }
 }

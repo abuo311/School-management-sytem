@@ -7,5 +7,6 @@ public enum Role {
     ADMIN,
     TEACHER,
     BURSAR,
-    STUDENT
+    STUDENT,
+    APPLICANT
 }

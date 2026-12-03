@@ -27,6 +27,9 @@ import LearningHub from './components/LearningHub';
 import API from './services/api';
 import SubscriptionPage, { SubscriptionGate } from './components/SubscriptionPage';
 import AppNotifications from './components/AppNotifications';
+import AdmissionsPage from './components/AdmissionsPage';
+import ApplicantPortal from './components/ApplicantPortal';
+import AdmissionsAdmin from './components/AdmissionsAdmin';
 
 import {
     Users, UserCog, Wallet, ShieldPlus,
@@ -39,6 +42,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     const userRole = sessionStorage.getItem('userRole');
 
     if (!isAuthenticated) return <Navigate to="/login" replace />;
+    if (userRole === 'APPLICANT') return <Navigate to="/apply" replace />;
     if (allowedRoles && !allowedRoles.includes(userRole)) return <Navigate to="/dashboard" replace />;
 
     return children ? children : <Outlet />;
@@ -53,7 +57,7 @@ const PageTitleManager = () => {
         
         // Prevent API call if not logged in
         if (!token) {
-            document.title = "EDUMANAGER | Login";
+            document.title = location.pathname === '/login' ? 'EDUMANAGER | Login' : 'School admissions';
             return;
         }
 
@@ -239,6 +243,15 @@ function App() {
             <PageTitleManager />
             <Routes>
                 <Route path="/login" element={<Login />} />
+                <Route path="/admissions" element={<AdmissionsPage />} />
+                <Route
+                    path="/apply"
+                    element={
+                        sessionStorage.getItem('token') && sessionStorage.getItem('userRole') === 'APPLICANT'
+                            ? <ApplicantPortal />
+                            : <Navigate to="/admissions#account" replace />
+                    }
+                />
                 <Route path="/subscription" element={<SubscriptionRouteRedirect />} />
 
                 <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
@@ -261,6 +274,7 @@ function App() {
                         <Route path="payroll" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER', 'BURSAR']}><Payroll /></ProtectedRoute>} />
                         <Route path="teachers" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><TeacherList /></ProtectedRoute>} />
                         <Route path="users" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><UserManagement /></ProtectedRoute>} />
+                        <Route path="admissions" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><AdmissionsAdmin /></ProtectedRoute>} />
                         <Route path="settings" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Settings /></ProtectedRoute>} />
                         <Route path="classes" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><ClassSettings /></ProtectedRoute>} />
                         <Route path="promotion" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><PromotionManager /></ProtectedRoute>} />
@@ -269,7 +283,7 @@ function App() {
                     <Route path="subscription" element={<SubscriptionPage />} />
                 </Route>
 
-                <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/" element={<Navigate to="/admissions" replace />} />
             </Routes>
         </Router>
     );

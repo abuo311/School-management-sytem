@@ -2,7 +2,9 @@ package com.school.controllers;
 
 import com.school.dto.PaystackInitializeRequest;
 import com.school.dto.PaystackInitializeResponse;
+import com.school.services.AdmissionsService;
 import com.school.services.PaystackService;
+import org.springframework.web.client.RestClientException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,9 +17,11 @@ import java.util.Map;
 public class PaystackController {
 
     private final PaystackService paystackService;
+    private final AdmissionsService admissionsService;
 
-    public PaystackController(PaystackService paystackService) {
+    public PaystackController(PaystackService paystackService, AdmissionsService admissionsService) {
         this.paystackService = paystackService;
+        this.admissionsService = admissionsService;
     }
 
     @GetMapping("/status")
@@ -59,8 +63,13 @@ public class PaystackController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid webhook signature."));
         }
         try {
-            paystackService.handleWebhook(rawBody);
+            if (!admissionsService.handleApplicationPaymentWebhook(rawBody)) {
+                paystackService.handleWebhook(rawBody);
+            }
             return ResponseEntity.ok(Map.of("received", true));
+        } catch (RestClientException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("message", "Payment verification failed."));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("message", "Webhook processing failed."));
         }

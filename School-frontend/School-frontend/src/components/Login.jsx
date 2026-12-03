@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
     Lock, User, LogIn, GraduationCap,
@@ -69,9 +69,11 @@ const Login = () => {
                 sessionStorage.setItem('appLastActivityAt', String(Date.now()));
                 window.dispatchEvent(new Event('app:authenticated'));
                 navigate(
-                    selectedPlan
-                        ? `/dashboard/subscription?plan=${encodeURIComponent(selectedPlan.code)}`
-                        : '/dashboard',
+                    res.data.role === 'APPLICANT'
+                        ? '/apply'
+                        : selectedPlan
+                            ? `/dashboard/subscription?plan=${encodeURIComponent(selectedPlan.code)}`
+                            : '/dashboard',
                     { replace: true }
                 );
             }
@@ -182,6 +184,12 @@ const Login = () => {
                                     Selected: {selectedPlan.name}. Sign in as an administrator to continue.
                                 </p>
                             )}
+                        </div>
+
+                        <div className="text-center mt-3">
+                            <Link to="/admissions" className="small fw-bold text-decoration-none">
+                                View school information or apply for admission
+                            </Link>
                         </div>
 
                         <div className="text-center mt-5 border-top pt-4">

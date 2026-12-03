@@ -1,0 +1,401 @@
+package com.school.services;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.school.dto.AdmissionApplicationDto;
+import com.school.dto.AdmissionApplicationRequest;
+import com.school.dto.AdmissionEnquiryDto;
+import com.school.dto.AdmissionEnquiryRequest;
+import com.school.dto.PaystackInitializeResponse;
+import com.school.dto.PublicSchoolInfoDto;
+import com.school.entities.AdmissionApplication;
+import com.school.entities.AdmissionEnquiry;
+import com.school.entities.AdmissionPayment;
+import com.school.entities.Role;
+import com.school.entities.SchoolSettings;
+import com.school.repositories.AdmissionApplicationRepository;
+import com.school.repositories.AdmissionEnquiryRepository;
+import com.school.repositories.AdmissionPaymentRepository;
+import com.school.repositories.ClassRepository;
+import com.school.repositories.SettingsRepository;
+import com.school.repositories.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class AdmissionsService {
+    private final RestClient restClient;
+    private final ObjectMapper objectMapper;
+    private final AdmissionApplicationRepository applicationRepository;
+    private final AdmissionEnquiryRepository enquiryRepository;
+    private final AdmissionPaymentRepository paymentRepository;
+    private final ClassRepository classRepository;
+    private final SettingsRepository settingsRepository;
+    private final UserRepository userRepository;
+    private final BigDecimal applicationFee;
+    private final String currency;
+    private final String secretKey;
+    private final String callbackUrl;
+
+    public AdmissionsService(
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            AdmissionApplicationRepository applicationRepository,
+            AdmissionEnquiryRepository enquiryRepository,
+            AdmissionPaymentRepository paymentRepository,
+            ClassRepository classRepository,
+            SettingsRepository settingsRepository,
+            UserRepository userRepository,
+            @Value("${admissions.application-fee:200.00}") BigDecimal applicationFee,
+            @Value("${paystack.currency:GHS}") String currency,
+            @Value("${paystack.secret-key:}") String secretKey,
+            @Value("${paystack.admissions-callback-url:http://localhost:5173/apply}") String callbackUrl) {
+        this.restClient = restClientBuilder.baseUrl("https://api.paystack.co").build();
+        this.objectMapper = objectMapper;
+        this.applicationRepository = applicationRepository;
+        this.enquiryRepository = enquiryRepository;
+        this.paymentRepository = paymentRepository;
+        this.classRepository = classRepository;
+        this.settingsRepository = settingsRepository;
+        this.userRepository = userRepository;
+        if (applicationFee == null || applicationFee.signum() <= 0) {
+            throw new IllegalArgumentException("The admissions application fee must be greater than zero.");
+        }
+        try {
+            this.applicationFee = applicationFee.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("The admissions application fee must use no more than two decimals.", exception);
+        }
+        if (this.applicationFee.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new IllegalArgumentException("The admissions application fee is above the supported maximum.");
+        }
+        String normalizedCurrency = currency == null ? "" : currency.trim().toUpperCase(Locale.ROOT);
+        if (!normalizedCurrency.matches("[A-Z]{3}")) {
+            throw new IllegalArgumentException("Paystack currency must be a three-letter currency code.");
+        }
+        this.currency = normalizedCurrency;
+        this.secretKey = secretKey == null ? "" : secretKey.trim();
+        this.callbackUrl = callbackUrl;
+    }
+
+    @Transactional(readOnly = true)
+    public PublicSchoolInfoDto getPublicSchoolInfo() {
+        SchoolSettings settings = settingsRepository.findFirstByOrderByIdAsc().orElseGet(SchoolSettings::new);
+        List<String> classes = classRepository.findAllByOrderByClassNameAsc().stream()
+                .map(schoolClass -> schoolClass.getClassName())
+                .toList();
+        return new PublicSchoolInfoDto(
+                settings.getSchoolName(),
+                settings.getMotto(),
+                settings.getAddress(),
+                settings.getPhone(),
+                settings.getEmail(),
+                settings.getAcademicYear(),
+                settings.getCurrentTerm(),
+                settings.getHeadMasterName(),
+                settings.getLogoUrl(),
+                classes,
+                applicationFee,
+                currency);
+    }
+
+    @Transactional
+    public AdmissionEnquiryDto createEnquiry(AdmissionEnquiryRequest request) {
+        AdmissionEnquiry enquiry = new AdmissionEnquiry();
+        enquiry.setName(request.name().trim());
+        enquiry.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
+        enquiry.setPhone(normalizeOptional(request.phone()));
+        enquiry.setSubject(request.subject().trim());
+        enquiry.setMessage(request.message().trim());
+        enquiry.setStatus("NEW");
+        enquiry.setCreatedAt(LocalDateTime.now());
+        return toDto(enquiryRepository.save(enquiry));
+    }
+
+    @Transactional
+    public AdmissionApplicationDto createApplication(String username, AdmissionApplicationRequest request) {
+        var applicant = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Applicant account was not found."));
+        if (applicant.getRole() != Role.APPLICANT) {
+            throw new IllegalArgumentException("Only applicant accounts can submit applications.");
+        }
+        String requestedClass = request.classApplyingFor().trim();
+        if (!classRepository.findAllByOrderByClassNameAsc().isEmpty()
+                && classRepository.findByClassNameIgnoreCase(requestedClass).isEmpty()) {
+            throw new IllegalArgumentException("Select a class currently offered by the school.");
+        }
+
+        AdmissionApplication application = new AdmissionApplication();
+        application.setApplicationReference("ADM-" + UUID.randomUUID());
+        application.setApplicant(applicant);
+        application.setStudentName(request.studentName().trim());
+        application.setDateOfBirth(request.dateOfBirth());
+        application.setClassApplyingFor(requestedClass);
+        application.setPreviousSchool(normalizeOptional(request.previousSchool()));
+        application.setGuardianName(request.guardianName().trim());
+        application.setGuardianPhone(request.guardianPhone().trim());
+        application.setGuardianRelationship(request.guardianRelationship().trim());
+        application.setNotes(normalizeOptional(request.notes()));
+        application.setApplicationFee(applicationFee);
+        application.setCurrency(currency);
+        application.setStatus("PENDING_PAYMENT");
+        application.setCreatedAt(LocalDateTime.now());
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<AdmissionApplicationDto> getApplicantApplication(String username) {
+        return applicationRepository.findFirstByApplicant_UsernameOrderByCreatedAtDesc(username).map(this::toDto);
+    }
+
+    @Transactional
+    public PaystackInitializeResponse initializeApplicationPayment(Long applicationId, String username) {
+        requireConfigured();
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        ensureApplicationOwner(application, username);
+        if (!"PENDING_PAYMENT".equals(application.getStatus())) {
+            throw new IllegalArgumentException("Only applications awaiting payment can be checked out.");
+        }
+        if (application.getPaymentReference() != null && application.getAuthorizationUrl() != null) {
+            AdmissionPayment currentPayment = paymentRepository.findByReference(application.getPaymentReference())
+                    .orElse(null);
+            if (currentPayment != null && "PENDING".equals(currentPayment.getStatus())
+                    && currentPayment.getAuthorizationUrl() != null) {
+                return new PaystackInitializeResponse(
+                        currentPayment.getAuthorizationUrl(), currentPayment.getReference());
+            }
+        }
+
+        String reference = "ADM-PAY-" + UUID.randomUUID();
+        AdmissionPayment payment = new AdmissionPayment();
+        payment.setApplication(application);
+        payment.setReference(reference);
+        payment.setAmount(application.getApplicationFee());
+        payment.setCurrency(application.getCurrency());
+        payment.setStatus("PENDING");
+        payment.setCreatedAt(LocalDateTime.now());
+        paymentRepository.save(payment);
+
+        application.setPaymentReference(reference);
+        application.setAuthorizationUrl(null);
+        applicationRepository.save(application);
+
+        Map<String, Object> requestBody = new HashMap<>();
+        requestBody.put("email", username);
+        requestBody.put("amount", payment.getAmount().movePointRight(2).longValueExact());
+        requestBody.put("currency", payment.getCurrency());
+        requestBody.put("reference", reference);
+        requestBody.put("callback_url", callbackUrl);
+        requestBody.put("metadata", Map.of(
+                "applicationReference", application.getApplicationReference(),
+                "applicationId", application.getId()));
+
+        JsonNode response = restClient.post()
+                .uri("/transaction/initialize")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + secretKey)
+                .body(requestBody)
+                .retrieve()
+                .body(JsonNode.class);
+        if (response == null || !response.path("status").asBoolean(false)
+                || response.path("data").path("authorization_url").asText().isBlank()) {
+            throw new IllegalStateException("Paystack could not initialize this application payment.");
+        }
+        payment.setAuthorizationUrl(response.path("data").path("authorization_url").asText());
+        application.setAuthorizationUrl(payment.getAuthorizationUrl());
+        paymentRepository.save(payment);
+        applicationRepository.save(application);
+        return new PaystackInitializeResponse(payment.getAuthorizationUrl(), reference);
+    }
+
+    @Transactional
+    public boolean verifyApplicationPayment(String reference, String applicantUsername) {
+        requireConfigured();
+        if (reference == null || reference.isBlank()) {
+            throw new IllegalArgumentException("Application payment reference is required.");
+        }
+        AdmissionPayment payment = paymentRepository.findByReference(reference)
+                .orElseThrow(() -> new IllegalArgumentException("Application payment reference was not found."));
+        AdmissionApplication application = payment.getApplication();
+        if (applicantUsername != null && !application.getApplicant().getUsername().equalsIgnoreCase(applicantUsername)) {
+            throw new IllegalArgumentException("This payment does not belong to your applicant account.");
+        }
+        if ("SUCCESS".equals(payment.getStatus())) {
+            return true;
+        }
+        if (!"PENDING".equals(payment.getStatus()) || !"PENDING_PAYMENT".equals(application.getStatus())) {
+            return false;
+        }
+
+        JsonNode response = restClient.get()
+                .uri("/transaction/verify/{reference}", reference)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + secretKey)
+                .retrieve()
+                .body(JsonNode.class);
+        JsonNode data = response == null ? null : response.path("data");
+        String providerStatus = data == null ? "" : data.path("status").asText();
+        if (!"success".equalsIgnoreCase(providerStatus)) {
+            if ("failed".equalsIgnoreCase(providerStatus) || "abandoned".equalsIgnoreCase(providerStatus)) {
+                markPaymentFailed(reference, application.getId(), "FAILED");
+            }
+            return false;
+        }
+        long expectedAmount = payment.getAmount().movePointRight(2).longValueExact();
+        boolean paymentMatches = reference.equals(data.path("reference").asText())
+                && payment.getCurrency().equalsIgnoreCase(data.path("currency").asText())
+                && data.path("amount").asLong(-1) == expectedAmount;
+        if (!paymentMatches) {
+            markPaymentFailed(reference, application.getId(), "INVALID");
+            return false;
+        }
+
+        AdmissionApplication lockedApplication = applicationRepository.findByIdForUpdate(application.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        AdmissionPayment lockedPayment = paymentRepository.findByReferenceForUpdate(reference)
+                .orElseThrow(() -> new IllegalArgumentException("Application payment reference was not found."));
+        if ("SUCCESS".equals(lockedPayment.getStatus())) {
+            return true;
+        }
+        if (!"PENDING".equals(lockedPayment.getStatus())
+                || !"PENDING_PAYMENT".equals(lockedApplication.getStatus())) {
+            lockedPayment.setStatus("DUPLICATE_SUCCESS");
+            lockedPayment.setPaidAt(LocalDateTime.now());
+            paymentRepository.save(lockedPayment);
+            return true;
+        }
+
+        LocalDateTime paidAt = LocalDateTime.now();
+        lockedPayment.setStatus("SUCCESS");
+        lockedPayment.setPaidAt(paidAt);
+        lockedApplication.setStatus("SUBMITTED");
+        lockedApplication.setPaidAt(paidAt);
+        paymentRepository.save(lockedPayment);
+        applicationRepository.save(lockedApplication);
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isApplicationPaymentReference(String reference) {
+        return reference != null && paymentRepository.findByReference(reference).isPresent();
+    }
+
+    @Transactional
+    public boolean handleApplicationPaymentWebhook(String rawBody) throws Exception {
+        JsonNode event = objectMapper.readTree(rawBody);
+        if (!"charge.success".equals(event.path("event").asText())) {
+            return false;
+        }
+        String reference = event.path("data").path("reference").asText();
+        if (isApplicationPaymentReference(reference)) {
+            verifyApplicationPayment(reference, null);
+            return true;
+        }
+        return false;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdmissionApplicationDto> getApplicationsForStaff() {
+        return applicationRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).toList();
+    }
+
+    @Transactional
+    public AdmissionApplicationDto updateApplicationStatus(Long id, String requestedStatus) {
+        String status = requestedStatus.trim().toUpperCase(Locale.ROOT);
+        if (!List.of("REVIEWED", "ACCEPTED", "DECLINED").contains(status)) {
+            throw new IllegalArgumentException("Choose REVIEWED, ACCEPTED, or DECLINED.");
+        }
+        AdmissionApplication application = applicationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if (!List.of("SUBMITTED", "REVIEWED", "ACCEPTED", "DECLINED").contains(application.getStatus())) {
+            throw new IllegalArgumentException("Only paid applications can be reviewed.");
+        }
+        application.setStatus(status);
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdmissionEnquiryDto> getEnquiriesForStaff() {
+        return enquiryRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).toList();
+    }
+
+    private void ensureApplicationOwner(AdmissionApplication application, String username) {
+        if (!application.getApplicant().getUsername().equalsIgnoreCase(username)) {
+            throw new IllegalArgumentException("This application does not belong to your account.");
+        }
+    }
+
+    private void markPaymentFailed(String reference, Long applicationId, String status) {
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        AdmissionPayment payment = paymentRepository.findByReferenceForUpdate(reference)
+                .orElseThrow(() -> new IllegalArgumentException("Application payment reference was not found."));
+        if (!"PENDING".equals(payment.getStatus())) {
+            return;
+        }
+        payment.setStatus(status);
+        if (reference.equals(application.getPaymentReference())) {
+            application.setPaymentReference(null);
+            application.setAuthorizationUrl(null);
+            applicationRepository.save(application);
+        }
+        paymentRepository.save(payment);
+    }
+
+    private void requireConfigured() {
+        if (secretKey.isBlank()) {
+            throw new IllegalStateException("Paystack is not configured. Set PAYSTACK_SECRET_KEY on the backend.");
+        }
+    }
+
+    private static String normalizeOptional(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private AdmissionApplicationDto toDto(AdmissionApplication application) {
+        return new AdmissionApplicationDto(
+                application.getId(),
+                application.getApplicationReference(),
+                application.getApplicant().getUsername(),
+                application.getStudentName(),
+                application.getDateOfBirth(),
+                application.getClassApplyingFor(),
+                application.getPreviousSchool(),
+                application.getGuardianName(),
+                application.getGuardianPhone(),
+                application.getGuardianRelationship(),
+                application.getNotes(),
+                application.getApplicationFee(),
+                application.getCurrency(),
+                application.getPaymentReference(),
+                application.getStatus(),
+                application.getCreatedAt(),
+                application.getPaidAt());
+    }
+
+    private AdmissionEnquiryDto toDto(AdmissionEnquiry enquiry) {
+        return new AdmissionEnquiryDto(
+                enquiry.getId(),
+                enquiry.getName(),
+                enquiry.getEmail(),
+                enquiry.getPhone(),
+                enquiry.getSubject(),
+                enquiry.getMessage(),
+                enquiry.getStatus(),
+                enquiry.getCreatedAt());
+    }
+}

@@ -35,14 +35,18 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userRepository.findAll());
+        return ResponseEntity.ok(userRepository.findAll().stream()
+                .filter(user -> user.getRole() != Role.APPLICANT)
+                .toList());
     }
 
     @GetMapping("/unassigned")
     public ResponseEntity<?> getUnassignedUsers() {
         try {
             // This calls the custom query we will add to the Repository below
-            List<User> users = userRepository.findUnassignedUsers();
+            List<User> users = userRepository.findUnassignedUsers().stream()
+                    .filter(user -> user.getRole() != Role.APPLICANT)
+                    .toList();
             return ResponseEntity.ok(users);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Error fetching unassigned users: " + e.getMessage());
@@ -59,9 +63,9 @@ public class UserController {
         if (user.getRole() == null) {
             return ResponseEntity.badRequest().body("A system role is required.");
         }
-        if (user.getRole() == Role.STUDENT) {
+        if (user.getRole() == Role.STUDENT || user.getRole() == Role.APPLICANT) {
             return ResponseEntity.badRequest()
-                    .body("Student accounts must be created from the pupil registry.");
+                    .body("Student and applicant accounts must be created from their respective portals.");
         }
         if (userRepository.findByUsername(user.getUsername()).isPresent()) {
             return ResponseEntity.badRequest().body("Username already exists!");
@@ -94,9 +98,13 @@ public class UserController {
                 user.setFullName(userDetails.getFullName().trim());
             }
             if (userDetails.getRole() != null) {
-                if (userDetails.getRole() == Role.STUDENT) {
+                if (user.getRole() == Role.APPLICANT && userDetails.getRole() != Role.APPLICANT) {
                     return ResponseEntity.badRequest()
-                            .body("Student learning accounts must remain linked to their student record.");
+                            .body("Applicant accounts cannot be changed into school staff accounts.");
+                }
+                if (userDetails.getRole() == Role.STUDENT || userDetails.getRole() == Role.APPLICANT) {
+                    return ResponseEntity.badRequest()
+                            .body("Student and applicant accounts cannot be reassigned to a system role.");
                 }
                 if ((user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN)
                         && userDetails.getRole() != Role.SUPER_ADMIN
@@ -154,6 +162,10 @@ public class UserController {
             if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {
                 return ResponseEntity.badRequest()
                         .body("Security Protection: Administrator accounts cannot be deleted.");
+            }
+            if (user.getRole() == Role.APPLICANT) {
+                return ResponseEntity.badRequest()
+                        .body("Applicant accounts must be managed through the admissions portal.");
             }
             userRepository.delete(user);
             return ResponseEntity.ok("User deleted successfully!");

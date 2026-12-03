@@ -1,0 +1,195 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, CreditCard, LogOut, ShieldCheck } from 'lucide-react';
+import API from '../services/api';
+import '../styles/Admissions.css';
+
+const initialApplication = {
+    studentName: '',
+    dateOfBirth: '',
+    classApplyingFor: '',
+    previousSchool: '',
+    guardianName: '',
+    guardianPhone: '',
+    guardianRelationship: '',
+    notes: ''
+};
+
+const ApplicantPortal = () => {
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const paymentReference = searchParams.get('reference');
+    const [school, setSchool] = useState(null);
+    const [schoolWarning, setSchoolWarning] = useState('');
+    const [application, setApplication] = useState(null);
+    const [form, setForm] = useState(initialApplication);
+    const [loading, setLoading] = useState(true);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [paymentMessage, setPaymentMessage] = useState('');
+
+    useEffect(() => {
+        let mounted = true;
+        const loadPortal = async () => {
+            try {
+                const requests = [
+                    API.get('/admissions/applications/mine'),
+                    API.get('/admissions/school-info').catch(() => {
+                        if (mounted) setSchoolWarning('School class and fee details are temporarily unavailable. The current fee will be shown before checkout.');
+                        return { data: null };
+                    })
+                ];
+                const [applicationResponse, schoolResponse] = await Promise.all(requests);
+                if (!mounted) return;
+                setApplication(applicationResponse.data || null);
+                setSchool(schoolResponse.data);
+                if (paymentReference) {
+                    try {
+                        const verification = await API.post('/admissions/applications/verify', { reference: paymentReference });
+                        if (verification.data?.verified) {
+                            setPaymentMessage('Payment confirmed. Your application has been submitted to the school.');
+                        } else {
+                            setPaymentMessage('Payment has not been confirmed yet. You can retry checkout below.');
+                        }
+                    } catch (verificationError) {
+                        setPaymentMessage(verificationError.response?.data?.message || 'Payment verification is unavailable. Please retry shortly.');
+                    }
+                    const refreshedApplication = await API.get('/admissions/applications/mine');
+                    if (mounted) setApplication(refreshedApplication.data || null);
+                    navigate('/apply', { replace: true });
+                }
+            } catch (loadError) {
+                if (mounted) setError(loadError.response?.data?.message || 'We could not load your application. Please sign in again.');
+            } finally {
+                if (mounted) setLoading(false);
+            }
+        };
+        loadPortal();
+        return () => { mounted = false; };
+    }, [navigate, paymentReference]);
+
+    const logout = () => {
+        sessionStorage.clear();
+        navigate('/admissions', { replace: true });
+    };
+
+    const startPayment = async (applicationId) => {
+        setBusy(true);
+        setError('');
+        try {
+            const response = await API.post(`/admissions/applications/${applicationId}/checkout`);
+            window.location.assign(response.data.authorizationUrl);
+        } catch (paymentError) {
+            setError(paymentError.response?.data?.message || 'Could not start Paystack checkout. Please try again.');
+            setBusy(false);
+        }
+    };
+
+    const submitApplication = async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setError('');
+        try {
+            const response = await API.post('/admissions/applications', form);
+            setApplication(response.data);
+            await startPayment(response.data.id);
+        } catch (submitError) {
+            setError(submitError.response?.data?.message || 'Your application could not be saved. Please review the form and try again.');
+            setBusy(false);
+        }
+    };
+
+    const statusText = application?.status?.replaceAll('_', ' ').toLowerCase();
+    const fee = Number(application?.applicationFee ?? school?.applicationFee ?? 200).toLocaleString('en-GH');
+
+    return (
+        <main className="applicant-portal">
+            <header className="applicant-portal-header">
+                <Link to="/admissions" className="applicant-back"><ArrowLeft size={17} /> School information</Link>
+                <div className="applicant-identity">
+                    <span>{sessionStorage.getItem('fullName') || sessionStorage.getItem('userName')}</span>
+                    <button type="button" onClick={logout} aria-label="Sign out"><LogOut size={17} /></button>
+                </div>
+            </header>
+
+            <section className="applicant-content">
+                <div className="applicant-heading">
+                    <span className="admissions-eyebrow">Applicant portal</span>
+                    <h1>{school?.schoolName || 'School'} application</h1>
+                    <p>Complete the details below. We will submit your application after the application fee payment is confirmed.</p>
+                </div>
+
+                {error && <div className="alert alert-danger" role="alert">{error}</div>}
+                {schoolWarning && <div className="alert alert-warning" role="alert">{schoolWarning}</div>}
+                {paymentMessage && <div className={`alert ${application?.status !== 'PENDING_PAYMENT' ? 'alert-success' : 'alert-warning'}`} role="status">{paymentMessage}</div>}
+
+                {loading ? (
+                    <div className="applicant-loading"><span className="spinner-border" role="status" /><span>Loading your application…</span></div>
+                ) : application && application.status !== 'PENDING_PAYMENT' ? (
+                    <article className="application-status-card">
+                        <div className="application-status-icon"><CheckCircle2 size={28} /></div>
+                        <span className="admissions-eyebrow">Application {application.applicationReference}</span>
+                        <h2>Your application is {statusText}.</h2>
+                        <p><strong>{application.studentName}</strong> · {application.classApplyingFor}</p>
+                        <p className="text-muted">We have received the application fee and your details. The school team will review your application and contact you.</p>
+                        <div className="application-status-badge">{application.status.replaceAll('_', ' ')}</div>
+                    </article>
+                ) : application ? (
+                    <article className="application-status-card pending">
+                        <div className="application-status-icon"><CreditCard size={26} /></div>
+                        <span className="admissions-eyebrow">Application {application.applicationReference}</span>
+                        <h2>Complete your application payment.</h2>
+                        <p><strong>{application.studentName}</strong> · {application.classApplyingFor}</p>
+                        <p className="text-muted">Your application will be submitted once Paystack confirms payment of {application.currency} {fee}.</p>
+                        <button type="button" className="btn btn-dark admissions-submit" onClick={() => startPayment(application.id)} disabled={busy}>
+                            {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <>Pay {application.currency} {fee} securely <CreditCard size={17} className="ms-2" /></>}
+                        </button>
+                    </article>
+                ) : (
+                    <form className="applicant-form-card admissions-form" onSubmit={submitApplication}>
+                        <div className="applicant-form-section">
+                            <span className="applicant-step">01</span>
+                            <div><h2>Learner details</h2><p>Tell us about the learner seeking admission.</p></div>
+                        </div>
+                        <div className="admissions-form-row">
+                            <label>Learner's full name<input className="form-control" value={form.studentName} onChange={event => setForm({ ...form, studentName: event.target.value })} required maxLength={120} /></label>
+                            <label>Date of birth<input className="form-control" type="date" value={form.dateOfBirth} onChange={event => setForm({ ...form, dateOfBirth: event.target.value })} required max={new Date().toISOString().slice(0, 10)} /></label>
+                        </div>
+                        <div className="admissions-form-row">
+                            <label>Class applying for
+                                {school?.classes?.length ? (
+                                    <select className="form-select" value={form.classApplyingFor} onChange={event => setForm({ ...form, classApplyingFor: event.target.value })} required>
+                                        <option value="">Select a class</option>
+                                        {school.classes.map(className => <option key={className} value={className}>{className}</option>)}
+                                    </select>
+                                ) : (
+                                    <input className="form-control" value={form.classApplyingFor} onChange={event => setForm({ ...form, classApplyingFor: event.target.value })} required maxLength={100} />
+                                )}
+                            </label>
+                            <label>Previous school <span className="text-muted">(optional)</span><input className="form-control" value={form.previousSchool} onChange={event => setForm({ ...form, previousSchool: event.target.value })} maxLength={150} /></label>
+                        </div>
+
+                        <div className="applicant-form-section mt-4">
+                            <span className="applicant-step">02</span>
+                            <div><h2>Parent or guardian</h2><p>We will use these details to contact you about the application.</p></div>
+                        </div>
+                        <div className="admissions-form-row">
+                            <label>Parent or guardian name<input className="form-control" value={form.guardianName} onChange={event => setForm({ ...form, guardianName: event.target.value })} required maxLength={120} /></label>
+                            <label>Phone number<input className="form-control" type="tel" value={form.guardianPhone} onChange={event => setForm({ ...form, guardianPhone: event.target.value })} required maxLength={40} /></label>
+                        </div>
+                        <label>Relationship to learner<input className="form-control" value={form.guardianRelationship} onChange={event => setForm({ ...form, guardianRelationship: event.target.value })} placeholder="e.g. Parent, guardian" required maxLength={60} /></label>
+                        <label>Additional information <span className="text-muted">(optional)</span><textarea className="form-control" rows="3" value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} maxLength={1000} /></label>
+
+                        <div className="applicant-payment-note"><ShieldCheck size={19} /><span>Application fee: <strong>{school ? `${school.currency} ${Number(school.applicationFee).toLocaleString('en-GH')}` : 'set by the school'}</strong>. The exact fee will be shown before Paystack checkout.</span></div>
+                        <button type="submit" className="btn btn-dark admissions-submit" disabled={busy}>
+                            {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <>Save application and continue to payment <CreditCard size={17} className="ms-2" /></>}
+                        </button>
+                    </form>
+                )}
+            </section>
+            <footer className="admissions-footer"><span>© {new Date().getFullYear()} {school?.schoolName || 'School'}</span><Link to="/admissions">Public school information</Link></footer>
+        </main>
+    );
+};
+
+export default ApplicantPortal;

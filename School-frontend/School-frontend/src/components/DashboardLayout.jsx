@@ -8,7 +8,7 @@ import {
     FileText, PenTool, Wallet, AlertTriangle, BarChart3, Menu, X,
     ShieldPlus, UserCircle, User, LayoutGrid, TrendingUp, Database, Download, ClipboardCheck,
     CalendarClock, NotebookPen, Palette, PanelLeftClose, PanelLeftOpen, Utensils, Banknote,
-    GraduationCap
+    GraduationCap, ClipboardList
 } from 'lucide-react';
 import '../styles/Dashboard.css';
 import { getSchoolTheme, SCHOOL_THEMES } from '../theme';
@@ -274,6 +274,12 @@ const DashboardLayout = () => {
                                 <FileText size={20} /><span>Terminal Reports</span>
                             </Link>
                         </>
+                    )}
+
+                    {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER'].includes(userRole) && (
+                        <Link to="/dashboard/admissions" className={`menu-item d-flex align-items-center gap-2 p-2 rounded text-decoration-none ${isActive('/dashboard/admissions') ? 'active' : ''}`} onClick={closeMobileMenu}>
+                            <ClipboardList size={20} /><span>Admissions</span>
+                        </Link>
                     )}
 
                     {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER', 'BURSAR'].includes(userRole) && (
