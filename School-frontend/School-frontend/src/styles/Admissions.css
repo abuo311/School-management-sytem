@@ -83,6 +83,23 @@
         linear-gradient(120deg, #f1f5ee 0%, #fbfaf6 64%);
 }
 
+.admissions-hero-copy.has-background-panel,
+.admissions-section-heading.has-background-panel,
+.admissions-enquiry-aside.has-background-panel,
+.applicant-heading.has-background-panel {
+    padding: clamp(18px, 3vw, 28px);
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: 0 12px 30px rgba(20, 37, 30, .1);
+}
+
+.admissions-hero-copy.has-background-panel,
+.applicant-heading.has-background-panel {
+    width: fit-content;
+    max-width: 100%;
+}
+
 .admissions-eyebrow {
     display: inline-flex;
     align-items: center;

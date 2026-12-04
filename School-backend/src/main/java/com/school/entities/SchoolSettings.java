@@ -49,6 +49,14 @@ public class SchoolSettings {
     private String admissionsBackgroundUrl;
 
     @Lob
+    @Column(name = "about_background_url", columnDefinition = "LONGTEXT")
+    private String aboutBackgroundUrl;
+
+    @Lob
+    @Column(name = "enquiry_background_url", columnDefinition = "LONGTEXT")
+    private String enquiryBackgroundUrl;
+
+    @Lob
     @Column(name = "application_background_url", columnDefinition = "LONGTEXT")
     private String applicationBackgroundUrl;
 

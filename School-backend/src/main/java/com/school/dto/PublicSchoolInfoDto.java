@@ -14,6 +14,8 @@ public record PublicSchoolInfoDto(
         String headMasterName,
         String logoUrl,
         String admissionsBackgroundUrl,
+        String aboutBackgroundUrl,
+        String enquiryBackgroundUrl,
         String applicationBackgroundUrl,
         List<String> classes,
         BigDecimal applicationFee,

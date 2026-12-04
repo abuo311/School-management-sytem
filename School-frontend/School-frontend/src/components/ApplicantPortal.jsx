@@ -122,7 +122,7 @@ const ApplicantPortal = () => {
 
     return (
         <main className="applicant-portal" style={school?.applicationBackgroundUrl ? {
-            backgroundImage: `linear-gradient(rgba(245, 247, 243, .68), rgba(245, 247, 243, .68)), url("${school.applicationBackgroundUrl}")`,
+            backgroundImage: `url("${school.applicationBackgroundUrl}")`,
             backgroundPosition: 'center',
             backgroundSize: 'cover'
         } : undefined}>
@@ -135,7 +135,7 @@ const ApplicantPortal = () => {
             </header>
 
             <section className="applicant-content">
-                <div className="applicant-heading">
+                <div className={`applicant-heading${school?.applicationBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Applicant portal</span>
                     <h1>{school?.schoolName || 'School'} application</h1>
                     <p>Complete the details below. We will submit your application after the application fee payment is confirmed.</p>

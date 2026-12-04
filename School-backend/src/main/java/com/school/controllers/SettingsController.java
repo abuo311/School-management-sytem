@@ -48,6 +48,10 @@ public class SettingsController {
     public SchoolSettings updateSettings(@RequestBody SchoolSettings settings) {
         settings.setAdmissionsBackgroundUrl(
                 validateBackgroundImage(settings.getAdmissionsBackgroundUrl(), "Admissions background"));
+        settings.setAboutBackgroundUrl(
+                validateBackgroundImage(settings.getAboutBackgroundUrl(), "About section background"));
+        settings.setEnquiryBackgroundUrl(
+                validateBackgroundImage(settings.getEnquiryBackgroundUrl(), "Enquiries section background"));
         settings.setApplicationBackgroundUrl(
                 validateBackgroundImage(settings.getApplicationBackgroundUrl(), "Application background"));
         Optional<SchoolSettings> existingOpt = settingsRepository.findFirstByOrderByIdAsc();
@@ -99,6 +103,8 @@ public class SettingsController {
             // 3. Update Global Images
             existing.setLogoUrl(settings.getLogoUrl());
             existing.setAdmissionsBackgroundUrl(settings.getAdmissionsBackgroundUrl());
+            existing.setAboutBackgroundUrl(settings.getAboutBackgroundUrl());
+            existing.setEnquiryBackgroundUrl(settings.getEnquiryBackgroundUrl());
             existing.setApplicationBackgroundUrl(settings.getApplicationBackgroundUrl());
             existing.setHeadTeacherSign(settings.getHeadTeacherSign());
             existing.setSchoolStamp(settings.getSchoolStamp());

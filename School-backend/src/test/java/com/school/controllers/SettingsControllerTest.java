@@ -67,6 +67,8 @@ class SettingsControllerTest {
 
         SchoolSettings update = new SchoolSettings();
         update.setAdmissionsBackgroundUrl("data:image/jpeg;base64,/9j/2Q==");
+        update.setAboutBackgroundUrl("data:image/png;base64,iVBORw0KGgo=");
+        update.setEnquiryBackgroundUrl("data:image/png;base64,iVBORw0KGgo=");
         update.setApplicationBackgroundUrl("data:image/webp;base64,UklGRg==");
 
         SettingsController controller = new SettingsController(
@@ -75,6 +77,8 @@ class SettingsControllerTest {
         controller.updateSettings(update);
 
         assertEquals(update.getAdmissionsBackgroundUrl(), existing.getAdmissionsBackgroundUrl());
+        assertEquals(update.getAboutBackgroundUrl(), existing.getAboutBackgroundUrl());
+        assertEquals(update.getEnquiryBackgroundUrl(), existing.getEnquiryBackgroundUrl());
         assertEquals(update.getApplicationBackgroundUrl(), existing.getApplicationBackgroundUrl());
     }
 

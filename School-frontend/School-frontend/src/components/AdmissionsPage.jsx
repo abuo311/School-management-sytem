@@ -107,11 +107,11 @@ const AdmissionsPage = () => {
             </header>
 
             <section className="admissions-hero" style={school?.admissionsBackgroundUrl ? {
-                backgroundImage: `linear-gradient(rgba(251, 250, 246, .6), rgba(251, 250, 246, .6)), url("${school.admissionsBackgroundUrl}")`,
+                backgroundImage: `url("${school.admissionsBackgroundUrl}")`,
                 backgroundPosition: 'center',
                 backgroundSize: 'cover'
             } : undefined}>
-                <div className="admissions-hero-copy">
+                <div className={`admissions-hero-copy${school?.admissionsBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow"><School size={15} /> Admissions information</span>
                     <h1>A confident start<br />to a brighter future.</h1>
                     <p>
@@ -134,8 +134,12 @@ const AdmissionsPage = () => {
                 </div>
             </section>
 
-            <section id="about" className="admissions-about admissions-section">
-                <div className="admissions-section-heading">
+            <section id="about" className="admissions-about admissions-section" style={school?.aboutBackgroundUrl ? {
+                backgroundImage: `url("${school.aboutBackgroundUrl}")`,
+                backgroundPosition: 'center',
+                backgroundSize: 'cover'
+            } : undefined}>
+                <div className={`admissions-section-heading${school?.aboutBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Get to know us</span>
                     <h2>Everything starts with a good conversation.</h2>
                     <p>Explore school details below. You can view this information and send an enquiry without creating an account.</p>
@@ -215,14 +219,18 @@ const AdmissionsPage = () => {
                 </div>
             </section>
 
-            <section id="enquiry" className="admissions-enquiry admissions-section">
-                <div className="admissions-section-heading">
+            <section id="enquiry" className="admissions-enquiry admissions-section" style={school?.enquiryBackgroundUrl ? {
+                backgroundImage: `url("${school.enquiryBackgroundUrl}")`,
+                backgroundPosition: 'center',
+                backgroundSize: 'cover'
+            } : undefined}>
+                <div className={`admissions-section-heading${school?.enquiryBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Questions are welcome</span>
                     <h2>Send us an enquiry.</h2>
                     <p>No account is needed. Our school team will follow up using the contact details you provide.</p>
                 </div>
                 <div className="admissions-enquiry-layout">
-                    <div className="admissions-enquiry-aside">
+                    <div className={`admissions-enquiry-aside${school?.enquiryBackgroundUrl ? ' has-background-panel' : ''}`}>
                         <h3>Not ready to apply?</h3>
                         <p>Ask us about admissions, school life, fees, or anything else you would like to know.</p>
                         {school?.headMasterName && <p className="admissions-headmaster">School leadership<br /><strong>{school.headMasterName}</strong></p>}

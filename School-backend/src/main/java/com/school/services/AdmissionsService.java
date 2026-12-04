@@ -122,6 +122,8 @@ public class AdmissionsService {
                 settings.getHeadMasterName(),
                 settings.getLogoUrl(),
                 settings.getAdmissionsBackgroundUrl(),
+                settings.getAboutBackgroundUrl(),
+                settings.getEnquiryBackgroundUrl(),
                 settings.getApplicationBackgroundUrl(),
                 classes,
                 applicationFee,

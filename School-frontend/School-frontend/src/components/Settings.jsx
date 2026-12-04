@@ -5,8 +5,18 @@ import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon
 const WEBSITE_BACKGROUND_FIELDS = [
     {
         key: 'admissionsBackgroundUrl',
-        label: 'Admissions information page',
-        description: 'Shown behind the public admissions welcome banner.'
+        label: 'Admissions welcome banner',
+        description: 'Shown behind the public admissions page welcome banner.'
+    },
+    {
+        key: 'aboutBackgroundUrl',
+        label: 'About section',
+        description: 'Shown behind the public school information section.'
+    },
+    {
+        key: 'enquiryBackgroundUrl',
+        label: 'Enquiries section',
+        description: 'Shown behind the public enquiries form.'
     },
     {
         key: 'applicationBackgroundUrl',
@@ -31,6 +41,8 @@ const Settings = () => {
         email: '',
         logoUrl: '',
         admissionsBackgroundUrl: '',
+        aboutBackgroundUrl: '',
+        enquiryBackgroundUrl: '',
         applicationBackgroundUrl: '',
         academicYear: '2025/2026',
         currentTerm: 'Term 1',
@@ -91,6 +103,8 @@ const Settings = () => {
                     ...res.data,
                     studentIdPrefix: res.data.studentIdPrefix || 'PPS',
                     admissionsBackgroundUrl: res.data.admissionsBackgroundUrl || '',
+                    aboutBackgroundUrl: res.data.aboutBackgroundUrl || '',
+                    enquiryBackgroundUrl: res.data.enquiryBackgroundUrl || '',
                     applicationBackgroundUrl: res.data.applicationBackgroundUrl || '',
                     formMasters: masters,
                     staffRemarks: remarks
@@ -162,7 +176,7 @@ const Settings = () => {
         reader.onload = () => {
             const image = new Image();
             image.onload = () => {
-                const maxEdge = 1920;
+                const maxEdge = 2560;
                 const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -175,7 +189,7 @@ const Settings = () => {
                 context.fillStyle = '#ffffff';
                 context.fillRect(0, 0, canvas.width, canvas.height);
                 context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                const compressedImage = canvas.toDataURL('image/jpeg', 0.78);
+                const compressedImage = canvas.toDataURL('image/jpeg', 0.9);
                 if (compressedImage.length > 2_900_000) {
                     alert('This image is still too large after compression. Choose a smaller image.');
                     return;
@@ -390,7 +404,7 @@ const Settings = () => {
                             <ImageIcon size={20} style={{ color: goldColor }} /> Website Management
                         </h5>
                         <p className="text-muted small mb-4">
-                            Upload backgrounds for the public admissions banner and applicant form. Images are optimized before saving.
+                            Set a different optimized background image for each public admissions section and the applicant form.
                         </p>
                         <div className="row g-4">
                             {WEBSITE_BACKGROUND_FIELDS.map(background => (
