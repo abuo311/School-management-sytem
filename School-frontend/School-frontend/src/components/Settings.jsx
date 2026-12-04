@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw } from 'lucide-react';
+import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw, CreditCard } from 'lucide-react';
 
 const WEBSITE_BACKGROUND_FIELDS = [
     {
@@ -51,6 +51,7 @@ const Settings = () => {
         teacherRemark: '',
         nextTermBegins: '',
         nextTermFees: 0,
+        applicationFee: '200.00',
         canteenFeeAmount: 0,
         canteenFeeFrequency: 'TERMLY',
         headTeacherSign: '',
@@ -102,6 +103,7 @@ const Settings = () => {
                 setConfig({
                     ...res.data,
                     studentIdPrefix: res.data.studentIdPrefix || 'PPS',
+                    applicationFee: String(res.data.applicationFee ?? 200),
                     admissionsBackgroundUrl: res.data.admissionsBackgroundUrl || '',
                     aboutBackgroundUrl: res.data.aboutBackgroundUrl || '',
                     enquiryBackgroundUrl: res.data.enquiryBackgroundUrl || '',
@@ -232,12 +234,21 @@ const Settings = () => {
 
     const handleSave = async (e) => {
         if (e) e.preventDefault();
+        const feeInput = String(config.applicationFee ?? '').trim();
+        const applicationFee = Number(feeInput);
+        if (!/^\d+(\.\d{1,2})?$/.test(feeInput)
+                || !Number.isFinite(applicationFee)
+                || applicationFee <= 0
+                || applicationFee > 9999999999.99) {
+            alert('Enter an application fee greater than zero with no more than two decimal places.');
+            return;
+        }
         setLoading(true);
         try {
-            const response = await API.post('/settings', config);
+            const response = await API.post('/settings', { ...config, applicationFee });
             if (response.data) {
                 setConfig(previous => ({ ...previous, ...response.data }));
-                alert(`Settings saved. Termly fee: ₵${Number(response.data.nextTermFees || 0).toLocaleString()}. Canteen fee: GHS ${Number(response.data.canteenFeeAmount || 0).toLocaleString()} (${response.data.canteenFeeFrequency || 'TERMLY'}).`);
+                alert(`Settings saved. Application fee: GHS ${Number(response.data.applicationFee ?? applicationFee).toFixed(2)}. Termly fee: ₵${Number(response.data.nextTermFees || 0).toLocaleString()}. Canteen fee: GHS ${Number(response.data.canteenFeeAmount || 0).toLocaleString()} (${response.data.canteenFeeFrequency || 'TERMLY'}).`);
             } else {
                 alert("Settings saved, but the server did not return the saved values. Reload Settings to verify the term fee.");
             }
@@ -597,6 +608,31 @@ const Settings = () => {
                                 <option value="Term 3">Term 3</option>
                             </select>
                         </div>
+                    </div>
+
+                    <div className="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                        <h5 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                            <CreditCard size={20} style={{ color: goldColor }} /> Admissions Fee
+                        </h5>
+                        <label className="small fw-bold mb-2">
+                            Application fee (GHS)
+                            <input
+                                type="number"
+                                className="form-control bg-light border-0 mt-2"
+                                min="0.01"
+                                max="9999999999.99"
+                                step="0.01"
+                                required
+                                value={config.applicationFee ?? ''}
+                                onChange={event => setConfig(current => ({
+                                    ...current,
+                                    applicationFee: event.target.value
+                                }))}
+                            />
+                        </label>
+                        <p className="text-muted small mb-0">
+                            This fee is charged through Paystack for new applications. Existing applications keep their original fee.
+                        </p>
                     </div>
 
                     {/* Section 4: Global Auth */}

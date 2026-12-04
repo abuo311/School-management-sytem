@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.school.entities.AdmissionApplication;
 import com.school.entities.AdmissionPayment;
 import com.school.entities.Role;
+import com.school.entities.SchoolSettings;
 import com.school.entities.Student;
 import com.school.entities.User;
+import com.school.dto.AdmissionApplicationRequest;
 import com.school.repositories.AdmissionApplicationRepository;
 import com.school.repositories.AdmissionEnquiryRepository;
 import com.school.repositories.AdmissionPaymentRepository;
@@ -20,6 +22,7 @@ import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,6 +75,34 @@ class AdmissionsServiceTest {
                 "GHS",
                 "test-secret",
                 "https://school.test/apply");
+    }
+
+    @Test
+    @SuppressWarnings("null")
+    void usesConfiguredApplicationFeeForNewApplicationsAndPublicInformation() {
+        User applicant = new User();
+        applicant.setUsername("parent@example.com");
+        applicant.setRole(Role.APPLICANT);
+        when(userRepository.findByUsername("parent@example.com")).thenReturn(Optional.of(applicant));
+        when(classRepository.findAllByOrderByClassNameAsc()).thenReturn(List.of());
+        SchoolSettings settings = new SchoolSettings();
+        settings.setApplicationFee(new BigDecimal("375.50"));
+        when(settingsRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(settings));
+        when(applicationRepository.save(org.mockito.ArgumentMatchers.any(AdmissionApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var application = service.createApplication("parent@example.com", new AdmissionApplicationRequest(
+                "Learner Name",
+                LocalDate.of(2018, 1, 15),
+                "GRADE 1",
+                null,
+                "Parent Name",
+                "0240000000",
+                "Parent",
+                null));
+
+        assertEquals(new BigDecimal("375.50"), application.applicationFee());
+        assertEquals(new BigDecimal("375.50"), service.getPublicSchoolInfo().applicationFee());
     }
 
     @Test

@@ -9,7 +9,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 
 @Service
@@ -17,13 +19,16 @@ public class SystemResetService {
 
     private final SettingsRepository settingsRepository;
     private final UserRepository userRepository;
+    private final BigDecimal defaultApplicationFee;
 
     @PersistenceContext
     private EntityManager entityManager;
 
-    public SystemResetService(SettingsRepository settingsRepository, UserRepository userRepository) {
+    public SystemResetService(SettingsRepository settingsRepository, UserRepository userRepository,
+                              @Value("${admissions.application-fee:200.00}") BigDecimal defaultApplicationFee) {
         this.settingsRepository = settingsRepository;
         this.userRepository = userRepository;
+        this.defaultApplicationFee = defaultApplicationFee;
     }
 
     @Transactional
@@ -96,6 +101,7 @@ public class SystemResetService {
         defaults.setTeacherRemark("");
         defaults.setNextTermBegins("");
         defaults.setNextTermFees(0d);
+        defaults.setApplicationFee(defaultApplicationFee);
         defaults.setCanteenFeeAmount(0d);
         defaults.setCanteenFeeFrequency("TERMLY");
         defaults.setReportSmsTemplate("Dear Parent, {name}'s report for {term} is ready. Score: {score}, Pos: {position}/{total}.");

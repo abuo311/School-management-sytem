@@ -85,17 +85,7 @@ public class AdmissionsService {
         this.studentService = studentService;
         this.emailService = emailService;
         this.smsService = smsService;
-        if (applicationFee == null || applicationFee.signum() <= 0) {
-            throw new IllegalArgumentException("The admissions application fee must be greater than zero.");
-        }
-        try {
-            this.applicationFee = applicationFee.setScale(2, RoundingMode.UNNECESSARY);
-        } catch (ArithmeticException exception) {
-            throw new IllegalArgumentException("The admissions application fee must use no more than two decimals.", exception);
-        }
-        if (this.applicationFee.compareTo(new BigDecimal("9999999999.99")) > 0) {
-            throw new IllegalArgumentException("The admissions application fee is above the supported maximum.");
-        }
+        this.applicationFee = validateApplicationFee(applicationFee);
         String normalizedCurrency = currency == null ? "" : currency.trim().toUpperCase(Locale.ROOT);
         if (!normalizedCurrency.matches("[A-Z]{3}")) {
             throw new IllegalArgumentException("Paystack currency must be a three-letter currency code.");
@@ -103,6 +93,29 @@ public class AdmissionsService {
         this.currency = normalizedCurrency;
         this.secretKey = secretKey == null ? "" : secretKey.trim();
         this.callbackUrl = callbackUrl;
+    }
+
+    private BigDecimal validateApplicationFee(BigDecimal fee) {
+        if (fee == null || fee.signum() <= 0) {
+            throw new IllegalArgumentException("The admissions application fee must be greater than zero.");
+        }
+        BigDecimal normalizedFee;
+        try {
+            normalizedFee = fee.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException(
+                    "The admissions application fee must use no more than two decimals.", exception);
+        }
+        if (normalizedFee.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new IllegalArgumentException("The admissions application fee is above the supported maximum.");
+        }
+        return normalizedFee;
+    }
+
+    private BigDecimal effectiveApplicationFee(SchoolSettings settings) {
+        return settings.getApplicationFee() == null
+                ? applicationFee
+                : validateApplicationFee(settings.getApplicationFee());
     }
 
     @Transactional(readOnly = true)
@@ -126,7 +139,7 @@ public class AdmissionsService {
                 settings.getEnquiryBackgroundUrl(),
                 settings.getApplicationBackgroundUrl(),
                 classes,
-                applicationFee,
+                effectiveApplicationFee(settings),
                 currency);
     }
 
@@ -167,7 +180,8 @@ public class AdmissionsService {
         application.setGuardianPhone(request.guardianPhone().trim());
         application.setGuardianRelationship(request.guardianRelationship().trim());
         application.setNotes(normalizeOptional(request.notes()));
-        application.setApplicationFee(applicationFee);
+        SchoolSettings settings = settingsRepository.findFirstByOrderByIdAsc().orElseGet(SchoolSettings::new);
+        application.setApplicationFee(effectiveApplicationFee(settings));
         application.setCurrency(currency);
         application.setStatus("PENDING_PAYMENT");
         application.setCreatedAt(LocalDateTime.now());

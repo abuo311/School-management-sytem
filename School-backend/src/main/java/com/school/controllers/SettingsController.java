@@ -10,6 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Optional;
 import java.util.Map;
 import java.util.Locale;
@@ -25,18 +29,25 @@ public class SettingsController {
     private final SettingsRepository settingsRepository;
     private final SchoolBrandingService schoolBrandingService;
     private final SystemResetService systemResetService;
+    private final BigDecimal defaultApplicationFee;
 
     public SettingsController(SettingsRepository settingsRepository, SchoolBrandingService schoolBrandingService,
-                              SystemResetService systemResetService) {
+                              SystemResetService systemResetService,
+                              @Value("${admissions.application-fee:200.00}") BigDecimal defaultApplicationFee) {
         this.settingsRepository = settingsRepository;
         this.schoolBrandingService = schoolBrandingService;
         this.systemResetService = systemResetService;
+        this.defaultApplicationFee = validateApplicationFee(defaultApplicationFee);
     }
 
     @GetMapping
     public SchoolSettings getSettings() {
-        return settingsRepository.findFirstByOrderByIdAsc()
-                .orElse(new SchoolSettings());
+        SchoolSettings settings = settingsRepository.findFirstByOrderByIdAsc()
+                .orElseGet(SchoolSettings::new);
+        if (settings.getApplicationFee() == null) {
+            settings.setApplicationFee(defaultApplicationFee);
+        }
+        return settings;
     }
 
     @GetMapping("/branding")
@@ -54,6 +65,9 @@ public class SettingsController {
                 validateBackgroundImage(settings.getEnquiryBackgroundUrl(), "Enquiries section background"));
         settings.setApplicationBackgroundUrl(
                 validateBackgroundImage(settings.getApplicationBackgroundUrl(), "Application background"));
+        if (settings.getApplicationFee() != null) {
+            settings.setApplicationFee(validateApplicationFee(settings.getApplicationFee()));
+        }
         Optional<SchoolSettings> existingOpt = settingsRepository.findFirstByOrderByIdAsc();
 
         if (existingOpt.isPresent()) {
@@ -92,6 +106,11 @@ public class SettingsController {
             existing.setTeacherRemark(settings.getTeacherRemark());
             existing.setNextTermBegins(settings.getNextTermBegins());
             existing.setNextTermFees(settings.getNextTermFees());
+            if (settings.getApplicationFee() != null) {
+                existing.setApplicationFee(settings.getApplicationFee());
+            } else if (existing.getApplicationFee() == null) {
+                existing.setApplicationFee(defaultApplicationFee);
+            }
             existing.setReportSmsTemplate(settings.getReportSmsTemplate());
             if (settings.getCanteenFeeAmount() != null) {
                 existing.setCanteenFeeAmount(settings.getCanteenFeeAmount());
@@ -125,6 +144,9 @@ public class SettingsController {
         } else {
             // Very first time setup
             settings.setId(1L);
+            if (settings.getApplicationFee() == null) {
+                settings.setApplicationFee(defaultApplicationFee);
+            }
             settings.setStudentIdPrefix(settings.getStudentIdPrefix() == null
                     ? deriveStudentIdPrefix(settings.getSchoolName())
                     : validateStudentIdPrefix(settings.getStudentIdPrefix()));
@@ -172,6 +194,25 @@ public class SettingsController {
                     fieldName + " must be a JPEG, PNG, or WebP image smaller than 3 MB.");
         }
         return imageData;
+    }
+
+    private BigDecimal validateApplicationFee(BigDecimal fee) {
+        if (fee == null || fee.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The admissions application fee must be greater than zero.");
+        }
+        BigDecimal normalized;
+        try {
+            normalized = fee.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The admissions application fee must use no more than two decimals.", exception);
+        }
+        if (normalized.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The admissions application fee is above the supported maximum.");
+        }
+        return normalized;
     }
 
     @PostMapping("/reset-system")

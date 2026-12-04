@@ -7,6 +7,7 @@ import com.school.services.SystemResetService;
 import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,7 +31,8 @@ class SettingsControllerTest {
         update.setStudentIdPrefix("PPS");
 
         SettingsController controller = new SettingsController(
-                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class));
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("200.00"));
 
         controller.updateSettings(update);
 
@@ -51,7 +53,8 @@ class SettingsControllerTest {
         update.setStudentIdPrefix("CUSTOM");
 
         SettingsController controller = new SettingsController(
-                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class));
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("200.00"));
 
         controller.updateSettings(update);
 
@@ -72,7 +75,8 @@ class SettingsControllerTest {
         update.setApplicationBackgroundUrl("data:image/webp;base64,UklGRg==");
 
         SettingsController controller = new SettingsController(
-                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class));
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("200.00"));
 
         controller.updateSettings(update);
 
@@ -89,8 +93,53 @@ class SettingsControllerTest {
         update.setAdmissionsBackgroundUrl("javascript:alert(1)");
 
         SettingsController controller = new SettingsController(
-                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class));
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("200.00"));
 
         assertThrows(ResponseStatusException.class, () -> controller.updateSettings(update));
+    }
+
+    @Test
+    void savesValidApplicationFee() {
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        SchoolSettings existing = new SchoolSettings();
+        when(settingsRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(existing));
+        when(settingsRepository.save(existing)).thenReturn(existing);
+
+        SchoolSettings update = new SchoolSettings();
+        update.setApplicationFee(new BigDecimal("375.50"));
+
+        SettingsController controller = new SettingsController(
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("200.00"));
+
+        controller.updateSettings(update);
+
+        assertEquals(new BigDecimal("375.50"), existing.getApplicationFee());
+    }
+
+    @Test
+    void rejectsApplicationFeeWithMoreThanTwoDecimalPlaces() {
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        SchoolSettings update = new SchoolSettings();
+        update.setApplicationFee(new BigDecimal("375.501"));
+
+        SettingsController controller = new SettingsController(
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("200.00"));
+
+        assertThrows(ResponseStatusException.class, () -> controller.updateSettings(update));
+    }
+
+    @Test
+    void returnsConfiguredDefaultFeeWhenNoSavedFeeExists() {
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        when(settingsRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.empty());
+
+        SettingsController controller = new SettingsController(
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class),
+                new BigDecimal("225.00"));
+
+        assertEquals(new BigDecimal("225.00"), controller.getSettings().getApplicationFee());
     }
 }

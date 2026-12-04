@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +37,9 @@ public class SchoolSettings {
     private String nextTermBegins;
 
     private Double nextTermFees;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal applicationFee;
 
     @Column(columnDefinition = "TEXT")
     private String reportSmsTemplate;
