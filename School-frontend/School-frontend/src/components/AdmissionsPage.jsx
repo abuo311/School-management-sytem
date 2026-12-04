@@ -107,7 +107,7 @@ const AdmissionsPage = () => {
             </header>
 
             <section className="admissions-hero" style={school?.admissionsBackgroundUrl ? {
-                backgroundImage: `linear-gradient(rgba(251, 250, 246, .79), rgba(251, 250, 246, .79)), url("${school.admissionsBackgroundUrl}")`,
+                backgroundImage: `linear-gradient(rgba(251, 250, 246, .6), rgba(251, 250, 246, .6)), url("${school.admissionsBackgroundUrl}")`,
                 backgroundPosition: 'center',
                 backgroundSize: 'cover'
             } : undefined}>

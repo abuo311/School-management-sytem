@@ -122,7 +122,7 @@ const ApplicantPortal = () => {
 
     return (
         <main className="applicant-portal" style={school?.applicationBackgroundUrl ? {
-            backgroundImage: `linear-gradient(rgba(245, 247, 243, .84), rgba(245, 247, 243, .84)), url("${school.applicationBackgroundUrl}")`,
+            backgroundImage: `linear-gradient(rgba(245, 247, 243, .68), rgba(245, 247, 243, .68)), url("${school.applicationBackgroundUrl}")`,
             backgroundPosition: 'center',
             backgroundSize: 'cover'
         } : undefined}>

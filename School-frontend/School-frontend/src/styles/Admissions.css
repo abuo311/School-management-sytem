@@ -56,7 +56,7 @@
 .admissions-footer a {
     color: var(--admissions-ink);
     text-decoration: none;
-    font-size: .9rem;
+    font-size: 1rem;
     font-weight: 650;
 }
 
@@ -88,7 +88,7 @@
     align-items: center;
     gap: 7px;
     color: var(--admissions-green);
-    font-size: .74rem;
+    font-size: .8rem;
     font-weight: 800;
     letter-spacing: .13em;
     line-height: 1.4;
@@ -100,7 +100,7 @@
     max-width: 720px;
     color: var(--admissions-ink);
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(2.6rem, 6vw, 5rem);
+    font-size: clamp(2.9rem, 6.5vw, 5.4rem);
     font-weight: 600;
     letter-spacing: -.045em;
     line-height: .99;
@@ -111,7 +111,7 @@
 .admissions-account-intro > p {
     max-width: 590px;
     color: var(--admissions-muted);
-    font-size: 1.04rem;
+    font-size: 1.12rem;
     line-height: 1.75;
 }
 
@@ -126,6 +126,7 @@
     background: var(--admissions-green);
     text-decoration: none;
     font-weight: 750;
+    font-size: 1.05rem;
     box-shadow: 0 8px 18px rgba(27, 106, 75, .15);
 }
 
@@ -141,7 +142,7 @@
     gap: 8px;
     margin-top: 19px;
     color: var(--admissions-muted);
-    font-size: .82rem;
+    font-size: .92rem;
 }
 
 .admissions-hero-card {
@@ -169,12 +170,13 @@
 .admissions-hero-card h2 {
     margin: 13px 0;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 1.75rem;
+    font-size: 1.9rem;
     line-height: 1.23;
 }
 
 .admissions-hero-card p {
     color: var(--admissions-muted);
+    font-size: 1rem;
     line-height: 1.7;
 }
 
@@ -183,7 +185,7 @@
     padding-top: 18px;
     border-top: 1px solid #e8ece6;
     color: var(--admissions-green);
-    font-size: .8rem;
+    font-size: .9rem;
     font-weight: 700;
 }
 
@@ -206,7 +208,7 @@
 .admissions-account-intro h2 {
     margin: 11px 0 14px;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
     font-weight: 600;
     letter-spacing: -.03em;
     line-height: 1.1;
@@ -236,14 +238,14 @@
 .admissions-info-card h3,
 .admissions-levels h3 {
     margin-bottom: 7px;
-    font-size: .95rem;
+    font-size: 1.05rem;
     font-weight: 800;
 }
 
 .admissions-info-card p {
     margin: 0;
     color: var(--admissions-muted);
-    font-size: .91rem;
+    font-size: 1rem;
     line-height: 1.55;
     overflow-wrap: anywhere;
 }
@@ -265,7 +267,7 @@
     border-radius: 999px;
     color: var(--admissions-green);
     background: #f1f6ef;
-    font-size: .85rem;
+    font-size: .95rem;
     font-weight: 650;
 }
 
@@ -278,7 +280,7 @@
 }
 
 .admissions-account-intro > p {
-    font-size: .98rem;
+    font-size: 1.08rem;
 }
 
 .admissions-fee-tag,
@@ -292,7 +294,7 @@
     border-radius: 10px;
     color: var(--admissions-green);
     background: #fff;
-    font-size: .87rem;
+    font-size: .96rem;
     font-weight: 650;
 }
 
@@ -319,7 +321,7 @@
     border-bottom: 2px solid transparent;
     color: var(--admissions-muted);
     background: transparent;
-    font-size: .86rem;
+    font-size: .96rem;
     font-weight: 750;
 }
 
@@ -337,13 +339,13 @@
     display: grid;
     gap: 7px;
     color: var(--admissions-ink);
-    font-size: .84rem;
+    font-size: .96rem;
     font-weight: 700;
 }
 
 .admissions-form .form-control,
 .admissions-form .form-select {
-    min-height: 45px;
+    min-height: 48px;
     border-color: #dce2da;
     border-radius: 8px;
     color: var(--admissions-ink);
@@ -367,6 +369,7 @@
     min-height: 48px;
     border-radius: 8px;
     font-weight: 750;
+    font-size: 1rem;
 }
 
 .admissions-enquiry {
@@ -465,7 +468,7 @@
     gap: 10px;
     color: var(--admissions-ink);
     text-decoration: none;
-    font-size: .9rem;
+    font-size: .98rem;
     font-weight: 700;
 }
 
@@ -493,13 +496,15 @@
 .applicant-heading h1 {
     margin: 10px 0;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: clamp(2.2rem, 4.3vw, 3.35rem);
     letter-spacing: -.03em;
 }
 
 .applicant-heading p,
 .applicant-form-section p {
     color: var(--admissions-muted);
+    font-size: 1rem;
+    line-height: 1.65;
 }
 
 .applicant-form-card {
@@ -528,13 +533,13 @@
 
 .applicant-form-section h2 {
     margin: 0 0 3px;
-    font-size: 1.08rem;
+    font-size: 1.2rem;
     font-weight: 800;
 }
 
 .applicant-form-section p {
     margin: 0;
-    font-size: .88rem;
+    font-size: .98rem;
 }
 
 .applicant-payment-note {
@@ -582,11 +587,12 @@
 .application-status-card h2 {
     margin: 12px 0;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    font-size: clamp(1.9rem, 4.2vw, 2.6rem);
 }
 
 .application-status-card p {
     color: var(--admissions-muted);
+    font-size: 1rem;
 }
 
 .application-status-badge {
