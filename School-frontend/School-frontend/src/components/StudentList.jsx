@@ -351,6 +351,18 @@ const StudentList = () => {
         return students.filter(s => selectedIDs.includes(s.id));
     };
 
+    const getPrintPages = () => {
+        const printData = getPrintData();
+        const cardsPerPage = 8;
+        const pages = [];
+
+        for (let index = 0; index < printData.length; index += cardsPerPage) {
+            pages.push(printData.slice(index, index + cardsPerPage));
+        }
+
+        return pages;
+    };
+
     const scrollIdSlider = (direction) => {
         if (!idSliderRef.current) return;
         const amount = 360;
@@ -480,21 +492,82 @@ const StudentList = () => {
                     border-top: 1px solid rgba(148, 163, 184, 0.35);
                     z-index: 1;
                 }
+                .theme-id-card-back {
+                    background: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%);
+                    color: #0f172a;
+                    border-color: rgba(15, 23, 42, 0.2);
+                }
+                .theme-id-card-back::before {
+                    background: radial-gradient(circle at 85% 20%, rgba(13, 110, 253, 0.16), transparent 38%);
+                }
+                .theme-id-card-back-header {
+                    position: relative;
+                    z-index: 1;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 12px 14px 8px;
+                    color: #0f172a;
+                    border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+                }
+                .theme-id-card-back-content {
+                    position: relative;
+                    z-index: 1;
+                    padding: 12px 16px;
+                    text-align: center;
+                }
+                .theme-id-card-back-content strong {
+                    display: block;
+                    margin: 4px 0;
+                    color: #0f172a;
+                    font-size: 11px;
+                    text-transform: uppercase;
+                }
+                .theme-id-card-back-contact {
+                    margin-top: 5px;
+                    color: #334155;
+                    font-size: 9px;
+                    line-height: 1.35;
+                    overflow-wrap: anywhere;
+                }
+                .theme-id-card-back-footer {
+                    position: absolute;
+                    z-index: 1;
+                    right: 0;
+                    bottom: 0;
+                    left: 0;
+                    padding: 7px 10px;
+                    color: #dbeafe;
+                    background: #0f172a;
+                    font-size: 8px;
+                    letter-spacing: 0.4px;
+                    text-align: center;
+                }
 
                 @media print {
+                    @page { size: A4 portrait; margin: 10mm; }
                     body * { visibility: hidden; }
                     .print-area, .print-area * { visibility: visible; }
                     .print-area {
-                        position: absolute; left: 0; top: 0; width: 100%;
-                        display: flex !important; flex-wrap: wrap; gap: 20px;
-                        justify-content: center; padding: 20px;
+                        position: static; display: block !important; width: auto; padding: 0;
                     }
                     .no-print { display: none !important; }
+                    .id-card-print-page {
+                        display: grid;
+                        grid-template-columns: repeat(2, 85.6mm);
+                        grid-template-rows: repeat(4, 54mm);
+                        gap: 8mm;
+                        justify-content: center;
+                        align-content: start;
+                        page-break-after: always;
+                        break-after: page;
+                    }
+                    .id-card-print-page:last-child { page-break-after: auto; break-after: auto; }
                     .id-card-item {
-                        width: 340px; height: 220px; border: 1px solid rgba(148,163,184,0.7);
-                        border-radius: 16px; overflow: hidden; background: linear-gradient(135deg, #0f172a 0%, #111827 35%, #1f2937 100%);
+                        width: 85.6mm; height: 54mm; border: 1px solid rgba(148,163,184,0.7);
+                        border-radius: 3mm; overflow: hidden; background: linear-gradient(135deg, #0f172a 0%, #111827 35%, #1f2937 100%);
                         position: relative; -webkit-print-color-adjust: exact;
-                        font-family: 'Segoe UI', sans-serif; margin-bottom: 15px;
+                        font-family: 'Segoe UI', sans-serif; margin: 0;
                         box-shadow: 0 8px 18px rgba(15, 23, 42, 0.15);
                     }
                     .card-header-gold {
@@ -533,6 +606,26 @@ const StudentList = () => {
                         font-size: 9px;
                         margin: 2px 0;
                         color: #dbeafe;
+                    }
+                    .id-card-item-back {
+                        background: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%);
+                        color: #0f172a;
+                    }
+                    .card-back-header {
+                        display: flex; align-items: center; justify-content: center; gap: 8px;
+                        padding: 9px 10px 6px; border-bottom: 1px solid #cbd5e1; color: #0f172a;
+                    }
+                    .card-back-content {
+                        padding: 9px 12px; text-align: center; color: #334155; font-size: 8px; line-height: 1.3;
+                    }
+                    .card-back-content strong {
+                        display: block; margin: 3px 0; color: #0f172a; font-size: 9px; text-transform: uppercase;
+                    }
+                    .card-back-contact { margin-top: 4px; overflow-wrap: anywhere; }
+                    .card-back-footer {
+                        position: absolute; right: 0; bottom: 0; left: 0;
+                        padding: 5px 8px; background: #0f172a; color: #dbeafe;
+                        font-size: 7px; text-align: center; letter-spacing: 0.3px;
                     }
                 }
                 `}
@@ -592,8 +685,8 @@ const StudentList = () => {
 
                 <div ref={idSliderRef} className="student-id-slider">
                     {getPrintData().length > 0 ? (
-                        getPrintData().map(s => (
-                            <div key={s.id} className="theme-id-card">
+                        getPrintData().flatMap(s => ([
+                            <div key={`${s.id}-front`} className="theme-id-card">
                                 <div className="theme-id-card-header">
                                     {schoolConfig.logoUrl ? (
                                         <img src={schoolConfig.logoUrl} alt="school logo" style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
@@ -633,8 +726,30 @@ const StudentList = () => {
                                 </div>
 
                                 <div className="theme-card-footer">{schoolConfig.motto}</div>
+                            </div>,
+                            <div key={`${s.id}-back`} className="theme-id-card theme-id-card-back">
+                                <div className="theme-id-card-back-header">
+                                    {schoolConfig.logoUrl ? (
+                                        <img src={schoolConfig.logoUrl} alt="" style={{ width: '26px', height: '26px', objectFit: 'contain' }} />
+                                    ) : null}
+                                    <div style={{ textAlign: 'left' }}>
+                                        <div style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '0.5px', textTransform: 'uppercase' }}>Return if found</div>
+                                        <div style={{ fontSize: '7px', color: '#475569' }}>Student identity card</div>
+                                    </div>
+                                </div>
+                                <div className="theme-id-card-back-content">
+                                    <div style={{ fontSize: '9px', fontWeight: 600 }}>Kindly return this card to the school office.</div>
+                                    <strong>{schoolConfig.schoolName}</strong>
+                                    <div className="theme-id-card-back-contact">
+                                        {schoolConfig.address && <div>{schoolConfig.address}</div>}
+                                        {schoolConfig.phone && <div>Phone: {schoolConfig.phone}</div>}
+                                        {schoolConfig.email && <div>{schoolConfig.email}</div>}
+                                        {!schoolConfig.address && !schoolConfig.phone && !schoolConfig.email && <div>Contact the school office.</div>}
+                                    </div>
+                                </div>
+                                <div className="theme-id-card-back-footer">Please help return this card to its owner.</div>
                             </div>
-                        ))
+                        ]))
                     ) : (
                         <div className="text-muted small px-3 py-4">Select students to preview ID cards.</div>
                     )}
@@ -702,42 +817,69 @@ const StudentList = () => {
             </div>
 
             <div className="d-none d-print-block print-area">
-                {getPrintData().map(s => (
-                    <div key={s.id} className="id-card-item">
-                        <div className="card-header-gold">
-                            {schoolConfig.logoUrl && (
-                                <img src={schoolConfig.logoUrl} alt="logo" style={{width:'30px', height:'30px', objectFit:'contain'}} />
-                            )}
-                            <div className="text-center">
-                                <div style={{fontSize:'10px', fontWeight:'800', textTransform:'uppercase', letterSpacing:'0.6px'}}>{schoolConfig.schoolName}</div>
-                                <div style={{fontSize:'6px', letterSpacing:'1px', opacity: 0.9}}>STUDENT IDENTITY CARD</div>
+                {getPrintPages().flatMap((studentsOnPage, pageIndex) => ([
+                    <div key={`front-page-${pageIndex}`} className="id-card-print-page">
+                        {studentsOnPage.map(s => (
+                            <div key={s.id} className="id-card-item">
+                                <div className="card-header-gold">
+                                    {schoolConfig.logoUrl && (
+                                        <img src={schoolConfig.logoUrl} alt="logo" style={{width:'30px', height:'30px', objectFit:'contain'}} />
+                                    )}
+                                    <div className="text-center">
+                                        <div style={{fontSize:'10px', fontWeight:'800', textTransform:'uppercase', letterSpacing:'0.6px'}}>{schoolConfig.schoolName}</div>
+                                        <div style={{fontSize:'6px', letterSpacing:'1px', opacity: 0.9}}>STUDENT IDENTITY CARD</div>
+                                    </div>
+                                </div>
+                                <div style={{display:'flex', padding:'10px 10px 12px', gap:'10px', position:'relative'}}>
+                                    <div className="photo-box-gold">
+                                        {s.studentPhoto ? <img src={s.studentPhoto} style={{width:'100%', height:'100%', objectFit:'cover'}} alt="card-photo" /> : <User size={28} style={{margin:'38px 28px', color:'#7a7a7a'}} />}
+                                    </div>
+                                    <div style={{flex:1, textAlign:'left', paddingRight:'88px'}}>
+                                        <h5 className="student-name">{s.firstName} {s.lastName}</h5>
+                                        <div className="info-row"><span className="gold-text">ID:</span> {s.admissionNumber}</div>
+                                        <div className="info-row"><span className="gold-text">CLASS:</span> {s.className || s.gradeLevel}</div>
+                                        <div className="info-row"><span className="gold-text">GENDER:</span> {s.gender || 'N/A'}</div>
+                                        <div className="info-row"><span className="gold-text">DOB:</span> {s.dateOfBirth || 'N/A'}</div>
+                                    </div>
+                                    <div className="signature-box">
+                                        {(schoolConfig.headTeacherSign || schoolConfig.signatureUrl) ? (
+                                            <img src={schoolConfig.headTeacherSign || schoolConfig.signatureUrl} alt="headmaster-signature" style={{height:'28px', width:'auto', display:'block', margin:'0 auto', filter:'drop-shadow(0 2px 2px rgba(0,0,0,0.08))'}} />
+                                        ) : (
+                                            <div style={{height:'28px'}}></div>
+                                        )}
+                                        <div className="signature-line"></div>
+                                        <div style={{fontSize:'6px', fontWeight:'bold', marginTop:'2px', color:'#1a1a1a', textTransform:'uppercase'}}>{schoolConfig.headMasterName || 'Headmaster'}</div>
+                                    </div>
+                                </div>
+                                <div className="card-footer-gold">{schoolConfig.motto}</div>
                             </div>
-                        </div>
-                        <div style={{display:'flex', padding:'10px 10px 12px', gap:'10px', position:'relative'}}>
-                            <div className="photo-box-gold">
-                                {s.studentPhoto ? <img src={s.studentPhoto} style={{width:'100%', height:'100%', objectFit:'cover'}} alt="card-photo" /> : <User size={28} style={{margin:'38px 28px', color:'#7a7a7a'}} />}
+                        ))}
+                    </div>,
+                    <div key={`back-page-${pageIndex}`} className="id-card-print-page">
+                        {studentsOnPage.map(s => (
+                            <div key={s.id} className="id-card-item id-card-item-back">
+                                <div className="card-back-header">
+                                    {schoolConfig.logoUrl && (
+                                        <img src={schoolConfig.logoUrl} alt="" style={{width:'24px', height:'24px', objectFit:'contain'}} />
+                                    )}
+                                    <div className="text-center">
+                                        <div style={{fontSize:'10px', fontWeight:'800', textTransform:'uppercase', letterSpacing:'0.6px'}}>{schoolConfig.schoolName}</div>
+                                        <div style={{fontSize:'7px', fontWeight:700, letterSpacing:'0.8px'}}>RETURN IF FOUND</div>
+                                    </div>
+                                </div>
+                                <div className="card-back-content">
+                                    <div style={{fontSize:'9px', fontWeight:700}}>Kindly return this card to the school office.</div>
+                                    <strong>{schoolConfig.schoolName}</strong>
+                                    {schoolConfig.address && <div className="card-back-contact">{schoolConfig.address}</div>}
+                                    {schoolConfig.phone && <div className="card-back-contact">Phone: {schoolConfig.phone}</div>}
+                                    {schoolConfig.email && <div className="card-back-contact">{schoolConfig.email}</div>}
+                                    {!schoolConfig.address && !schoolConfig.phone && !schoolConfig.email && <div className="card-back-contact">Contact the school office.</div>}
+                                </div>
+                                <div className="card-back-footer">Please help return this card to its owner.</div>
                             </div>
-                            <div style={{flex:1, textAlign:'left', paddingRight:'88px'}}>
-                                <h5 className="student-name">{s.firstName} {s.lastName}</h5>
-                                <div className="info-row"><span className="gold-text">ID:</span> {s.admissionNumber}</div>
-                                <div className="info-row"><span className="gold-text">CLASS:</span> {s.className || s.gradeLevel}</div>
-                                <div className="info-row"><span className="gold-text">GENDER:</span> {s.gender || 'N/A'}</div>
-                                <div className="info-row"><span className="gold-text">DOB:</span> {s.dateOfBirth || 'N/A'}</div>
-                            </div>
-
-                            <div className="signature-box">
-                                {(schoolConfig.headTeacherSign || schoolConfig.signatureUrl) ? (
-                                    <img src={schoolConfig.headTeacherSign || schoolConfig.signatureUrl} alt="headmaster-signature" style={{height:'28px', width:'auto', display:'block', margin:'0 auto', filter:'drop-shadow(0 2px 2px rgba(0,0,0,0.08))'}} />
-                                ) : (
-                                    <div style={{height:'28px'}}></div>
-                                )}
-                                <div className="signature-line"></div>
-                                <div style={{fontSize:'6px', fontWeight:'bold', marginTop:'2px', color:'#1a1a1a', textTransform:'uppercase'}}>{schoolConfig.headMasterName || 'Headmaster'}</div>
-                            </div>
-                        </div>
-                        <div className="card-footer-gold">{schoolConfig.motto}</div>
+                        ))}
                     </div>
-                ))}
+                ]))}
             </div>
 
             {/* ENROLL/UPDATE MODAL */}
