@@ -11,6 +11,7 @@ import '../styles/LearningHub.css';
 
 const emptyCourse = { title: '', description: '', className: '', subjectId: '', published: false };
 const emptyLesson = { title: '', content: '', videoUrl: '', resourceUrl: '', position: '' };
+const NO_CLASS_FILTER = '__NO_CLASS__';
 
 const getErrorMessage = (error, fallback) =>
     error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : fallback);
@@ -65,6 +66,7 @@ const LearningHub = () => {
     const [showLessonForm, setShowLessonForm] = useState(false);
     const [selectedImages, setSelectedImages] = useState([]);
     const [accountForm, setAccountForm] = useState({ studentId: '', username: '', password: '' });
+    const [accountClassFilter, setAccountClassFilter] = useState('');
     const [busy, setBusy] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -74,6 +76,25 @@ const LearningHub = () => {
         () => selectedCourse?.lessons?.find(lesson => lesson.id === selectedLessonId) || null,
         [selectedCourse, selectedLessonId]
     );
+    const accountClassOptions = useMemo(() => {
+        const names = new Set();
+        [...classes, ...availableStudents].forEach(item => {
+            if (typeof item.className === 'string' && item.className.trim()) {
+                names.add(item.className.trim());
+            }
+        });
+        return Array.from(names).sort((first, second) => first.localeCompare(second, undefined, {
+            numeric: true,
+            sensitivity: 'base'
+        }));
+    }, [classes, availableStudents]);
+    const studentsForAccountClass = useMemo(() => {
+        if (!accountClassFilter) return availableStudents;
+        if (accountClassFilter === NO_CLASS_FILTER) {
+            return availableStudents.filter(student => !student.className?.trim());
+        }
+        return availableStudents.filter(student => student.className?.trim() === accountClassFilter);
+    }, [accountClassFilter, availableStudents]);
 
     const loadCourses = async () => {
         const response = await API.get('/lms/courses');
@@ -382,18 +403,52 @@ const LearningHub = () => {
                         </div>
                         <span className="learning-count">{availableStudents.length} without accounts</span>
                     </div>
+                    <div className="row g-3 align-items-end mb-3">
+                        <div className="col-sm-6 col-lg-4">
+                            <label className="form-label" htmlFor="account-class-filter">Filter by class</label>
+                            <select
+                                id="account-class-filter"
+                                className="form-select"
+                                value={accountClassFilter}
+                                onChange={event => {
+                                    setAccountClassFilter(event.target.value);
+                                    setAccountForm(current => ({ ...current, studentId: '' }));
+                                }}
+                            >
+                                <option value="">All classes</option>
+                                {accountClassOptions.map(className => (
+                                    <option key={className} value={className}>{className}</option>
+                                ))}
+                                {availableStudents.some(student => !student.className?.trim()) && (
+                                    <option value={NO_CLASS_FILTER}>No class assigned</option>
+                                )}
+                            </select>
+                        </div>
+                        <div className="col-sm-6">
+                            <span className="small text-muted">
+                                Showing {studentsForAccountClass.length} of {availableStudents.length} learners without accounts
+                            </span>
+                        </div>
+                    </div>
                     <form className="row g-3 align-items-end" onSubmit={handleCreateAccount}>
                         <div className="col-lg-4">
                             <label className="form-label" htmlFor="account-student">Student</label>
                             <select id="account-student" className="form-select" value={accountForm.studentId}
                                 onChange={event => setAccountForm(current => ({ ...current, studentId: event.target.value }))} required>
                                 <option value="">Select a student</option>
-                                {availableStudents.map(student => (
+                                {studentsForAccountClass.map(student => (
                                     <option key={student.id} value={student.id}>
                                         {student.fullName} · {student.className || 'No class'} · {student.admissionNumber}
                                     </option>
                                 ))}
                             </select>
+                            {studentsForAccountClass.length === 0 && (
+                                <div className="form-text">
+                                    {availableStudents.length === 0
+                                        ? 'All active learners already have learning accounts.'
+                                        : 'No learners without accounts match this class.'}
+                                </div>
+                            )}
                         </div>
                         <div className="col-lg-3">
                             <label className="form-label" htmlFor="account-username">Username</label>
@@ -409,7 +464,7 @@ const LearningHub = () => {
                                 autoComplete="new-password" required />
                         </div>
                         <div className="col-lg-2 d-grid">
-                            <button className="btn btn-dark" disabled={busy || availableStudents.length === 0}>
+                            <button className="btn btn-dark" disabled={busy || studentsForAccountClass.length === 0}>
                                 Create account
                             </button>
                         </div>
