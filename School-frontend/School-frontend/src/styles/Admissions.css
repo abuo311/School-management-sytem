@@ -699,9 +699,8 @@
     }
 }
 
-@media (max-width: 580px) {
+@media (max-width: 760px) {
     .admissions-nav {
-        min-height: 66px;
         position: relative;
         z-index: 20;
     }
@@ -742,6 +741,12 @@
     .admissions-menu-toggle {
         display: inline-flex;
         flex: 0 0 auto;
+    }
+}
+
+@media (max-width: 580px) {
+    .admissions-nav {
+        min-height: 66px;
     }
 
     .admissions-brand {

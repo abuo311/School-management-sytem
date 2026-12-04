@@ -196,45 +196,47 @@ const AdmissionsAdmin = () => {
                             </div>
                         ))}
                     </div>
-                    <div className="row g-2 align-items-end mb-3">
-                        <div className="col-12 col-lg-5">
-                            <label className="form-label small fw-semibold" htmlFor="application-search">Search applications</label>
-                            <div className="input-group">
-                                <span className="input-group-text"><Search size={16} /></span>
-                                <input
-                                    id="application-search"
-                                    type="search"
-                                    className="form-control"
-                                    placeholder="Learner, guardian, email, class or reference"
-                                    value={applicationSearch}
-                                    onChange={event => setApplicationSearch(event.target.value)}
-                                />
+                    <div className="admissions-admin-filter-card card border-0 bg-light rounded-3 p-3 mb-3">
+                        <div className="row g-2 align-items-end">
+                            <div className="col-12 col-lg-5">
+                                <label className="form-label small fw-semibold" htmlFor="application-search">Search applications</label>
+                                <div className="input-group">
+                                    <span className="input-group-text"><Search size={16} /></span>
+                                    <input
+                                        id="application-search"
+                                        type="search"
+                                        className="form-control"
+                                        placeholder="Learner, guardian, email, class or reference"
+                                        value={applicationSearch}
+                                        onChange={event => setApplicationSearch(event.target.value)}
+                                    />
+                                </div>
                             </div>
-                        </div>
-                        <div className="col-6 col-lg-3">
-                            <label className="form-label small fw-semibold" htmlFor="application-status-filter">Status</label>
-                            <select id="application-status-filter" className="form-select" value={applicationStatusFilter} onChange={event => setApplicationStatusFilter(event.target.value)}>
-                                <option value="ALL">All statuses</option>
-                                {applicationStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
-                            </select>
-                        </div>
-                        <div className="col-6 col-lg-3">
-                            <label className="form-label small fw-semibold" htmlFor="application-sort">Sort by</label>
-                            <select id="application-sort" className="form-select" value={applicationSort} onChange={event => setApplicationSort(event.target.value)}>
-                                <option value="newest">Newest first</option>
-                                <option value="oldest">Oldest first</option>
-                                <option value="learner">Learner name</option>
-                                <option value="status">Status</option>
-                            </select>
-                        </div>
-                        <div className="col-12 col-lg-1 d-grid">
-                            <button type="button" className="btn btn-outline-secondary" aria-label="Clear application filters" title="Clear filters" onClick={() => {
-                                setApplicationSearch('');
-                                setApplicationStatusFilter('ALL');
-                                setApplicationSort('newest');
-                            }}>
-                                <X size={17} />
-                            </button>
+                            <div className="col-6 col-lg-3">
+                                <label className="form-label small fw-semibold" htmlFor="application-status-filter">Status</label>
+                                <select id="application-status-filter" className="form-select" value={applicationStatusFilter} onChange={event => setApplicationStatusFilter(event.target.value)}>
+                                    <option value="ALL">All statuses</option>
+                                    {applicationStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                                </select>
+                            </div>
+                            <div className="col-6 col-lg-3">
+                                <label className="form-label small fw-semibold" htmlFor="application-sort">Sort by</label>
+                                <select id="application-sort" className="form-select" value={applicationSort} onChange={event => setApplicationSort(event.target.value)}>
+                                    <option value="newest">Newest first</option>
+                                    <option value="oldest">Oldest first</option>
+                                    <option value="learner">Learner name</option>
+                                    <option value="status">Status</option>
+                                </select>
+                            </div>
+                            <div className="col-auto ms-auto d-grid">
+                                <button type="button" className="btn btn-outline-secondary" aria-label="Clear application filters" onClick={() => {
+                                    setApplicationSearch('');
+                                    setApplicationStatusFilter('ALL');
+                                    setApplicationSort('newest');
+                                }}>
+                                    <X size={17} className="me-1" />Clear
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <p className="small text-muted mb-3" aria-live="polite">
@@ -245,44 +247,46 @@ const AdmissionsAdmin = () => {
 
             {!loading && activeTab === 'enquiries' && (
                 <>
-                    <div className="row g-2 align-items-end mb-3">
-                        <div className="col-12 col-lg-6">
-                            <label className="form-label small fw-semibold" htmlFor="enquiry-search">Search enquiries</label>
-                            <div className="input-group">
-                                <span className="input-group-text"><Search size={16} /></span>
-                                <input
-                                    id="enquiry-search"
-                                    type="search"
-                                    className="form-control"
-                                    placeholder="Name, email, subject or message"
-                                    value={enquirySearch}
-                                    onChange={event => setEnquirySearch(event.target.value)}
-                                />
+                    <div className="admissions-admin-filter-card card border-0 bg-light rounded-3 p-3 mb-3">
+                        <div className="row g-2 align-items-end">
+                            <div className="col-12 col-lg-6">
+                                <label className="form-label small fw-semibold" htmlFor="enquiry-search">Search enquiries</label>
+                                <div className="input-group">
+                                    <span className="input-group-text"><Search size={16} /></span>
+                                    <input
+                                        id="enquiry-search"
+                                        type="search"
+                                        className="form-control"
+                                        placeholder="Name, email, subject or message"
+                                        value={enquirySearch}
+                                        onChange={event => setEnquirySearch(event.target.value)}
+                                    />
+                                </div>
                             </div>
-                        </div>
-                        <div className="col-6 col-lg-3">
-                            <label className="form-label small fw-semibold" htmlFor="enquiry-status-filter">Status</label>
-                            <select id="enquiry-status-filter" className="form-select" value={enquiryStatusFilter} onChange={event => setEnquiryStatusFilter(event.target.value)}>
-                                <option value="ALL">All statuses</option>
-                                {enquiryStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
-                            </select>
-                        </div>
-                        <div className="col-6 col-lg-2">
-                            <label className="form-label small fw-semibold" htmlFor="enquiry-sort">Sort by</label>
-                            <select id="enquiry-sort" className="form-select" value={enquirySort} onChange={event => setEnquirySort(event.target.value)}>
-                                <option value="newest">Newest first</option>
-                                <option value="oldest">Oldest first</option>
-                                <option value="name">Name</option>
-                            </select>
-                        </div>
-                        <div className="col-12 col-lg-1 d-grid">
-                            <button type="button" className="btn btn-outline-secondary" aria-label="Clear enquiry filters" title="Clear filters" onClick={() => {
-                                setEnquirySearch('');
-                                setEnquiryStatusFilter('ALL');
-                                setEnquirySort('newest');
-                            }}>
-                                <X size={17} />
-                            </button>
+                            <div className="col-6 col-lg-3">
+                                <label className="form-label small fw-semibold" htmlFor="enquiry-status-filter">Status</label>
+                                <select id="enquiry-status-filter" className="form-select" value={enquiryStatusFilter} onChange={event => setEnquiryStatusFilter(event.target.value)}>
+                                    <option value="ALL">All statuses</option>
+                                    {enquiryStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                                </select>
+                            </div>
+                            <div className="col-6 col-lg-2">
+                                <label className="form-label small fw-semibold" htmlFor="enquiry-sort">Sort by</label>
+                                <select id="enquiry-sort" className="form-select" value={enquirySort} onChange={event => setEnquirySort(event.target.value)}>
+                                    <option value="newest">Newest first</option>
+                                    <option value="oldest">Oldest first</option>
+                                    <option value="name">Name</option>
+                                </select>
+                            </div>
+                            <div className="col-auto ms-auto d-grid">
+                                <button type="button" className="btn btn-outline-secondary" aria-label="Clear enquiry filters" onClick={() => {
+                                    setEnquirySearch('');
+                                    setEnquiryStatusFilter('ALL');
+                                    setEnquirySort('newest');
+                                }}>
+                                    <X size={17} className="me-1" />Clear
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <p className="small text-muted mb-3" aria-live="polite">
