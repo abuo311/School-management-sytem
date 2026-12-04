@@ -71,6 +71,24 @@
     border-radius: 999px;
 }
 
+.admissions-menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    color: var(--admissions-ink);
+    background: #f0f3ed;
+    border: 1px solid #dfe5dd;
+    border-radius: 12px;
+}
+
+.admissions-menu-toggle:focus-visible,
+.admissions-nav nav a:focus-visible {
+    outline: 3px solid rgba(27, 106, 75, .35);
+    outline-offset: 3px;
+}
+
 .admissions-hero {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(300px, .75fr);
@@ -684,14 +702,46 @@
 @media (max-width: 580px) {
     .admissions-nav {
         min-height: 66px;
+        position: relative;
+        z-index: 20;
     }
 
     .admissions-nav nav {
-        gap: 11px;
+        display: none;
+        position: absolute;
+        top: calc(100% + 1px);
+        right: 12px;
+        left: 12px;
+        align-items: stretch;
+        gap: 4px;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #e8e9e2;
+        border-radius: 0 0 16px 16px;
+        box-shadow: 0 16px 30px rgba(20, 37, 30, .14);
     }
 
-    .admissions-nav nav a:not(.admissions-nav-login) {
-        display: none;
+    .admissions-nav nav.is-open {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .admissions-nav nav a,
+    .admissions-nav .admissions-nav-login {
+        display: block;
+        padding: 11px 12px;
+        border: 0;
+        border-radius: 9px;
+        font-size: .95rem;
+    }
+
+    .admissions-nav nav a:hover {
+        background: #f0f3ed;
+    }
+
+    .admissions-menu-toggle {
+        display: inline-flex;
+        flex: 0 0 auto;
     }
 
     .admissions-brand {

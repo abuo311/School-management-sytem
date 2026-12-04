@@ -1,11 +1,37 @@
-import React, { useEffect, useState } from 'react';
-import { ClipboardList, Mail, MessageSquareText, RefreshCw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ClipboardList, Mail, MessageSquareText, RefreshCw, Search, X } from 'lucide-react';
 import API from '../services/api';
+
+const applicationStatuses = [
+    'PENDING_PAYMENT',
+    'SUBMITTED',
+    'REVIEWED',
+    'DECLINED',
+    'EXAM_PASSED',
+    'EXAM_FAILED',
+    'ENROLLED'
+];
+
+const matchesSearch = (values, query) => {
+    const search = query.trim().toLocaleLowerCase();
+    return !search || values.some(value => String(value ?? '').toLocaleLowerCase().includes(search));
+};
+
+const dateValue = value => {
+    const timestamp = value ? new Date(value).getTime() : 0;
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+};
 
 const AdmissionsAdmin = () => {
     const [activeTab, setActiveTab] = useState('applications');
     const [applications, setApplications] = useState([]);
     const [enquiries, setEnquiries] = useState([]);
+    const [applicationSearch, setApplicationSearch] = useState('');
+    const [applicationStatusFilter, setApplicationStatusFilter] = useState('ALL');
+    const [applicationSort, setApplicationSort] = useState('newest');
+    const [enquirySearch, setEnquirySearch] = useState('');
+    const [enquiryStatusFilter, setEnquiryStatusFilter] = useState('ALL');
+    const [enquirySort, setEnquirySort] = useState('newest');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
@@ -93,6 +119,48 @@ const AdmissionsAdmin = () => {
 
     const formatDate = (date) => date ? new Date(date).toLocaleDateString() : '—';
 
+    const filteredApplications = useMemo(() => applications
+        .filter(application => applicationStatusFilter === 'ALL' || application.status === applicationStatusFilter)
+        .filter(application => matchesSearch([
+            application.applicationReference,
+            application.studentName,
+            application.classApplyingFor,
+            application.guardianName,
+            application.guardianPhone,
+            application.applicantEmail
+        ], applicationSearch))
+        .sort((left, right) => {
+            if (applicationSort === 'oldest') return dateValue(left.createdAt) - dateValue(right.createdAt);
+            if (applicationSort === 'learner') return (left.studentName || '').localeCompare(right.studentName || '');
+            if (applicationSort === 'status') return (left.status || '').localeCompare(right.status || '');
+            return dateValue(right.createdAt) - dateValue(left.createdAt);
+        }), [applications, applicationSearch, applicationSort, applicationStatusFilter]);
+
+    const enquiryStatuses = useMemo(() => [...new Set(enquiries.map(enquiry => enquiry.status).filter(Boolean))].sort(),
+        [enquiries]);
+
+    const filteredEnquiries = useMemo(() => enquiries
+        .filter(enquiry => enquiryStatusFilter === 'ALL' || enquiry.status === enquiryStatusFilter)
+        .filter(enquiry => matchesSearch([
+            enquiry.name,
+            enquiry.email,
+            enquiry.phone,
+            enquiry.subject,
+            enquiry.message
+        ], enquirySearch))
+        .sort((left, right) => {
+            if (enquirySort === 'oldest') return dateValue(left.createdAt) - dateValue(right.createdAt);
+            if (enquirySort === 'name') return (left.name || '').localeCompare(right.name || '');
+            return dateValue(right.createdAt) - dateValue(left.createdAt);
+        }), [enquiries, enquirySearch, enquirySort, enquiryStatusFilter]);
+
+    const applicationSummary = [
+        { label: 'Awaiting payment', count: applications.filter(item => item.status === 'PENDING_PAYMENT').length },
+        { label: 'Needs review', count: applications.filter(item => ['SUBMITTED', 'REVIEWED'].includes(item.status)).length },
+        { label: 'Passed exam', count: applications.filter(item => item.status === 'EXAM_PASSED').length },
+        { label: 'Enrolled', count: applications.filter(item => item.status === 'ENROLLED').length }
+    ];
+
     return (
         <section className="container-fluid p-3 p-md-4">
             <header className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -116,14 +184,123 @@ const AdmissionsAdmin = () => {
                 </button>
             </div>
 
+            {!loading && activeTab === 'applications' && (
+                <>
+                    <div className="row g-3 mb-4">
+                        {applicationSummary.map(item => (
+                            <div className="col-6 col-xl-3" key={item.label}>
+                                <article className="card h-100 border-0 shadow-sm rounded-3 p-3">
+                                    <span className="small text-muted">{item.label}</span>
+                                    <strong className="fs-4">{item.count}</strong>
+                                </article>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="row g-2 align-items-end mb-3">
+                        <div className="col-12 col-lg-5">
+                            <label className="form-label small fw-semibold" htmlFor="application-search">Search applications</label>
+                            <div className="input-group">
+                                <span className="input-group-text"><Search size={16} /></span>
+                                <input
+                                    id="application-search"
+                                    type="search"
+                                    className="form-control"
+                                    placeholder="Learner, guardian, email, class or reference"
+                                    value={applicationSearch}
+                                    onChange={event => setApplicationSearch(event.target.value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="col-6 col-lg-3">
+                            <label className="form-label small fw-semibold" htmlFor="application-status-filter">Status</label>
+                            <select id="application-status-filter" className="form-select" value={applicationStatusFilter} onChange={event => setApplicationStatusFilter(event.target.value)}>
+                                <option value="ALL">All statuses</option>
+                                {applicationStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                            </select>
+                        </div>
+                        <div className="col-6 col-lg-3">
+                            <label className="form-label small fw-semibold" htmlFor="application-sort">Sort by</label>
+                            <select id="application-sort" className="form-select" value={applicationSort} onChange={event => setApplicationSort(event.target.value)}>
+                                <option value="newest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                                <option value="learner">Learner name</option>
+                                <option value="status">Status</option>
+                            </select>
+                        </div>
+                        <div className="col-12 col-lg-1 d-grid">
+                            <button type="button" className="btn btn-outline-secondary" aria-label="Clear application filters" title="Clear filters" onClick={() => {
+                                setApplicationSearch('');
+                                setApplicationStatusFilter('ALL');
+                                setApplicationSort('newest');
+                            }}>
+                                <X size={17} />
+                            </button>
+                        </div>
+                    </div>
+                    <p className="small text-muted mb-3" aria-live="polite">
+                        Showing {filteredApplications.length} of {applications.length} applications
+                    </p>
+                </>
+            )}
+
+            {!loading && activeTab === 'enquiries' && (
+                <>
+                    <div className="row g-2 align-items-end mb-3">
+                        <div className="col-12 col-lg-6">
+                            <label className="form-label small fw-semibold" htmlFor="enquiry-search">Search enquiries</label>
+                            <div className="input-group">
+                                <span className="input-group-text"><Search size={16} /></span>
+                                <input
+                                    id="enquiry-search"
+                                    type="search"
+                                    className="form-control"
+                                    placeholder="Name, email, subject or message"
+                                    value={enquirySearch}
+                                    onChange={event => setEnquirySearch(event.target.value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="col-6 col-lg-3">
+                            <label className="form-label small fw-semibold" htmlFor="enquiry-status-filter">Status</label>
+                            <select id="enquiry-status-filter" className="form-select" value={enquiryStatusFilter} onChange={event => setEnquiryStatusFilter(event.target.value)}>
+                                <option value="ALL">All statuses</option>
+                                {enquiryStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                            </select>
+                        </div>
+                        <div className="col-6 col-lg-2">
+                            <label className="form-label small fw-semibold" htmlFor="enquiry-sort">Sort by</label>
+                            <select id="enquiry-sort" className="form-select" value={enquirySort} onChange={event => setEnquirySort(event.target.value)}>
+                                <option value="newest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                                <option value="name">Name</option>
+                            </select>
+                        </div>
+                        <div className="col-12 col-lg-1 d-grid">
+                            <button type="button" className="btn btn-outline-secondary" aria-label="Clear enquiry filters" title="Clear filters" onClick={() => {
+                                setEnquirySearch('');
+                                setEnquiryStatusFilter('ALL');
+                                setEnquirySort('newest');
+                            }}>
+                                <X size={17} />
+                            </button>
+                        </div>
+                    </div>
+                    <p className="small text-muted mb-3" aria-live="polite">
+                        Showing {filteredEnquiries.length} of {enquiries.length} enquiries
+                    </p>
+                </>
+            )}
+
             {loading ? (
                 <div className="text-center text-muted py-5"><span className="spinner-border spinner-border-sm me-2" />Loading submissions…</div>
             ) : activeTab === 'applications' ? (
-                applications.length === 0 ? (
-                    <div className="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">No applications have been received yet.</div>
+                filteredApplications.length === 0 ? (
+                    <div className="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+                        {applications.length === 0 ? 'No applications have been received yet.' : 'No applications match your search or filters.'}
+                    </div>
                 ) : (
                     <div className="row g-3">
-                        {applications.map(application => (
+                        {filteredApplications.map(application => (
                             <div className="col-12" key={application.id}>
                                 <article className="card border-0 shadow-sm rounded-4 p-3 p-md-4">
                                     <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
@@ -210,11 +387,13 @@ const AdmissionsAdmin = () => {
                         ))}
                     </div>
                 )
-            ) : enquiries.length === 0 ? (
-                <div className="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">No enquiries have been received yet.</div>
+            ) : filteredEnquiries.length === 0 ? (
+                <div className="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+                    {enquiries.length === 0 ? 'No enquiries have been received yet.' : 'No enquiries match your search or filters.'}
+                </div>
             ) : (
                 <div className="row g-3">
-                    {enquiries.map(enquiry => (
+                    {filteredEnquiries.map(enquiry => (
                         <div className="col-12 col-xl-6" key={enquiry.id}>
                             <article className="card h-100 border-0 shadow-sm rounded-4 p-3 p-md-4">
                                 <div className="d-flex justify-content-between align-items-start gap-3">

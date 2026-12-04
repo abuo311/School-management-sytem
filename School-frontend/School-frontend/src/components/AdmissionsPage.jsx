@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     ArrowRight, BookOpen, CheckCircle2, GraduationCap, MapPin, Phone,
-    Mail, School, Send, ShieldCheck
+    Mail, Menu, School, Send, ShieldCheck, X
 } from 'lucide-react';
 import API from '../services/api';
 import '../styles/Admissions.css';
@@ -11,6 +11,7 @@ const AdmissionsPage = () => {
     const navigate = useNavigate();
     const [school, setSchool] = useState(null);
     const [schoolError, setSchoolError] = useState('');
+    const [navigationOpen, setNavigationOpen] = useState(false);
     const [accountMode, setAccountMode] = useState('register');
     const [account, setAccount] = useState({ fullName: '', email: '', password: '' });
     const [accountError, setAccountError] = useState('');
@@ -120,7 +121,7 @@ const AdmissionsPage = () => {
         : schoolError ? 'temporarily unavailable' : 'loading';
 
     return (
-        <main className="admissions-page">
+        <main className="admissions-page" id="top">
             <header className="admissions-nav">
                 <Link to="/admissions" className="admissions-brand" aria-label={`${schoolName} admissions home`}>
                     {school?.logoUrl
@@ -128,11 +129,22 @@ const AdmissionsPage = () => {
                         : <span className="admissions-brand-icon"><GraduationCap size={24} /></span>}
                     <span>{schoolName}</span>
                 </Link>
-                <nav aria-label="Admissions navigation">
-                    <a href="#about">About</a>
-                    <a href="#enquiry">Enquiries</a>
-                    <a href="#account">Apply</a>
-                    <Link to="/login" className="admissions-nav-login">Staff sign in</Link>
+                <button
+                    type="button"
+                    className="admissions-menu-toggle"
+                    aria-label={navigationOpen ? 'Close admissions menu' : 'Open admissions menu'}
+                    aria-expanded={navigationOpen}
+                    aria-controls="admissions-navigation-links"
+                    onClick={() => setNavigationOpen(open => !open)}
+                >
+                    {navigationOpen ? <X size={21} /> : <Menu size={21} />}
+                </button>
+                <nav id="admissions-navigation-links" className={navigationOpen ? 'is-open' : ''} aria-label="Admissions navigation">
+                    <a href="#top" onClick={() => setNavigationOpen(false)}>Home</a>
+                    <a href="#about" onClick={() => setNavigationOpen(false)}>About us</a>
+                    <a href="#enquiry" onClick={() => setNavigationOpen(false)}>Enquiries</a>
+                    <a href="#account" onClick={() => setNavigationOpen(false)}>Apply</a>
+                    <Link to="/login" className="admissions-nav-login" onClick={() => setNavigationOpen(false)}>Staff sign in</Link>
                 </nav>
             </header>
 
