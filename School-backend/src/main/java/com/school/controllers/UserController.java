@@ -3,7 +3,9 @@ package com.school.controllers;
 import com.school.entities.User;
 import com.school.entities.Role;
 import com.school.repositories.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -167,8 +169,14 @@ public class UserController {
                 return ResponseEntity.badRequest()
                         .body("Applicant accounts must be managed through the admissions portal.");
             }
-            userRepository.delete(user);
-            return ResponseEntity.ok("User deleted successfully!");
+            try {
+                userRepository.delete(user);
+                userRepository.flush();
+                return ResponseEntity.ok("User deleted successfully!");
+            } catch (DataIntegrityViolationException exception) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body("This user account is linked to existing school records. Reassign or remove those records before deleting the account.");
+            }
         }).orElse(ResponseEntity.notFound().build());
     }
 }
