@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import { isApplicantRole, normalizeRole } from '../services/auth';
+import PoweredBy from './PoweredBy';
 import {
     Lock, User, LogIn, GraduationCap,
     Eye, EyeOff, Mail, Phone, HelpCircle, X, CreditCard
@@ -309,7 +310,7 @@ const Login = () => {
                 </div>
             )}
             <p className="mt-4 text-muted small opacity-50 fw-bold text-uppercase" style={{ fontSize: '0.65rem' }}>
-                &copy; 2026 {schoolInfo.name || 'EDUMANAGER'} &bull; v1.0.4
+                &copy; 2026 {schoolInfo.name || 'EDUMANAGER'} &bull; v1.0.4 &bull; <PoweredBy />
             </p>
         </div>
     );

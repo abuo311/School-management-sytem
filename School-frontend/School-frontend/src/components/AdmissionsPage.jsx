@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import API from '../services/api';
 import { isApplicantRole, normalizeRole } from '../services/auth';
+import PoweredBy from './PoweredBy';
 import '../styles/Admissions.css';
 
 const AdmissionsPage = () => {
@@ -333,6 +334,7 @@ const AdmissionsPage = () => {
             <footer className="admissions-footer">
                 <span>© {new Date().getFullYear()} {schoolName}</span>
                 <Link to="/login">Staff sign in</Link>
+                <PoweredBy />
             </footer>
         </main>
     );

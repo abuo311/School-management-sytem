@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, CreditCard, LogOut, ShieldCheck } from 'lucide-react';
 import API from '../services/api';
+import PoweredBy from './PoweredBy';
 import '../styles/Admissions.css';
 
 const initialApplication = {
@@ -297,7 +298,11 @@ const ApplicantPortal = () => {
                     </>
                 )}
             </section>
-            <footer className="admissions-footer"><span>© {new Date().getFullYear()} {school?.schoolName || 'School'}</span><Link to="/admissions">Public school information</Link></footer>
+            <footer className="admissions-footer">
+                <span>© {new Date().getFullYear()} {school?.schoolName || 'School'}</span>
+                <Link to="/admissions">Public school information</Link>
+                <PoweredBy />
+            </footer>
         </main>
     );
 };

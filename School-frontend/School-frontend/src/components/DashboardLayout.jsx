@@ -10,6 +10,7 @@ import {
     CalendarClock, NotebookPen, Palette, PanelLeftClose, PanelLeftOpen, Utensils, Banknote,
     GraduationCap, ClipboardList
 } from 'lucide-react';
+import PoweredBy from './PoweredBy';
 import '../styles/Dashboard.css';
 import { getSchoolTheme, SCHOOL_THEMES } from '../theme';
 
@@ -429,6 +430,9 @@ const DashboardLayout = () => {
                     </div>
                 </header>
                 <div className="content-body"><Outlet /></div>
+                <footer className="border-top py-3 px-3 text-center small text-muted mt-auto">
+                    <PoweredBy />
+                </footer>
             </main>
         </div>
     );
