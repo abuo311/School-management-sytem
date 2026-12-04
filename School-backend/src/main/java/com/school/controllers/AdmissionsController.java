@@ -82,6 +82,11 @@ public class AdmissionsController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    @GetMapping("/applications/mine/all")
+    public ResponseEntity<?> getMyApplications(@AuthenticationPrincipal UserDetails applicant) {
+        return ResponseEntity.ok(admissionsService.getApplicantApplications(applicant.getUsername()));
+    }
+
     @PostMapping("/applications")
     public ResponseEntity<?> createApplication(
             @AuthenticationPrincipal UserDetails applicant,

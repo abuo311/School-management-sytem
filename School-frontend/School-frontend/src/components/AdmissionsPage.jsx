@@ -173,6 +173,11 @@ const AdmissionsPage = () => {
                     <div className="admissions-fee-tag"><ShieldCheck size={18} /> Secure payment · GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')}</div>
                 </div>
                 <div className="admissions-form-card">
+                    {sessionStorage.getItem('userRole') === 'APPLICANT' && sessionStorage.getItem('token') && (
+                        <Link to="/apply" className="btn btn-primary w-100 mb-3">
+                            Continue to your application <ArrowRight size={16} className="ms-2" />
+                        </Link>
+                    )}
                     <div className="admissions-form-tabs" role="tablist" aria-label="Applicant account options">
                         <button type="button" className={accountMode === 'register' ? 'active' : ''} onClick={() => { setAccountMode('register'); setAccountError(''); }}>Create account</button>
                         <button type="button" className={accountMode === 'login' ? 'active' : ''} onClick={() => { setAccountMode('login'); setAccountError(''); }}>I already have an account</button>

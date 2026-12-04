@@ -73,6 +73,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/admissions/school-info", "/api/admissions/enquiries",
                                 "/api/admissions/accounts").permitAll()
                         .requestMatchers("/api/admissions/applications/mine",
+                                "/api/admissions/applications/mine/all",
                                 "/api/admissions/applications/*/checkout",
                                 "/api/admissions/applications/verify").hasRole("APPLICANT")
                         .requestMatchers("/api/admissions/admin/**")

@@ -175,6 +175,14 @@ public class AdmissionsService {
         return applicationRepository.findFirstByApplicant_UsernameOrderByCreatedAtDesc(username).map(this::toDto);
     }
 
+    @Transactional(readOnly = true)
+    public List<AdmissionApplicationDto> getApplicantApplications(String username) {
+        return applicationRepository.findAllByApplicant_UsernameOrderByCreatedAtDesc(username)
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
     @Transactional
     public PaystackInitializeResponse initializeApplicationPayment(Long applicationId, String username) {
         requireConfigured();

@@ -13,6 +13,8 @@ import java.util.Optional;
 public interface AdmissionApplicationRepository extends JpaRepository<AdmissionApplication, Long> {
     Optional<AdmissionApplication> findFirstByApplicant_UsernameOrderByCreatedAtDesc(String username);
 
+    List<AdmissionApplication> findAllByApplicant_UsernameOrderByCreatedAtDesc(String username);
+
     List<AdmissionApplication> findAllByOrderByCreatedAtDesc();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

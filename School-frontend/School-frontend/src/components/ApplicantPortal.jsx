@@ -21,19 +21,22 @@ const ApplicantPortal = () => {
     const paymentReference = searchParams.get('reference');
     const [school, setSchool] = useState(null);
     const [schoolWarning, setSchoolWarning] = useState('');
-    const [application, setApplication] = useState(null);
+    const [applications, setApplications] = useState([]);
+    const [selectedApplicationId, setSelectedApplicationId] = useState(null);
+    const [isNewApplication, setIsNewApplication] = useState(false);
     const [form, setForm] = useState(initialApplication);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [paymentMessage, setPaymentMessage] = useState('');
+    const application = applications.find(item => item.id === selectedApplicationId) || applications[0] || null;
 
     useEffect(() => {
         let mounted = true;
         const loadPortal = async () => {
             try {
                 const requests = [
-                    API.get('/admissions/applications/mine'),
+                    API.get('/admissions/applications/mine/all'),
                     API.get('/admissions/school-info').catch(() => {
                         if (mounted) setSchoolWarning('School class and fee details are temporarily unavailable. The current fee will be shown before checkout.');
                         return { data: null };
@@ -41,7 +44,13 @@ const ApplicantPortal = () => {
                 ];
                 const [applicationResponse, schoolResponse] = await Promise.all(requests);
                 if (!mounted) return;
-                setApplication(applicationResponse.data || null);
+                const loadedApplications = Array.isArray(applicationResponse.data) ? applicationResponse.data : [];
+                setApplications(loadedApplications);
+                const selectedApplication = paymentReference
+                    ? loadedApplications.find(item => item.paymentReference === paymentReference)
+                    : loadedApplications[0];
+                setSelectedApplicationId(selectedApplication?.id ?? loadedApplications[0]?.id ?? null);
+                setIsNewApplication(loadedApplications.length === 0);
                 setSchool(schoolResponse.data);
                 if (paymentReference) {
                     try {
@@ -54,8 +63,15 @@ const ApplicantPortal = () => {
                     } catch (verificationError) {
                         setPaymentMessage(verificationError.response?.data?.message || 'Payment verification is unavailable. Please retry shortly.');
                     }
-                    const refreshedApplication = await API.get('/admissions/applications/mine');
-                    if (mounted) setApplication(refreshedApplication.data || null);
+                    const refreshedResponse = await API.get('/admissions/applications/mine/all');
+                    if (mounted) {
+                        const refreshedApplications = Array.isArray(refreshedResponse.data) ? refreshedResponse.data : [];
+                        setApplications(refreshedApplications);
+                        const refreshedSelection = refreshedApplications.find(item => item.paymentReference === paymentReference)
+                            || refreshedApplications[0];
+                        setSelectedApplicationId(refreshedSelection?.id ?? null);
+                        setIsNewApplication(refreshedApplications.length === 0);
+                    }
                     navigate('/apply', { replace: true });
                 }
             } catch (loadError) {
@@ -91,7 +107,9 @@ const ApplicantPortal = () => {
         setError('');
         try {
             const response = await API.post('/admissions/applications', form);
-            setApplication(response.data);
+            setApplications(items => [response.data, ...items.filter(item => item.id !== response.data.id)]);
+            setSelectedApplicationId(response.data.id);
+            setIsNewApplication(false);
             await startPayment(response.data.id);
         } catch (submitError) {
             setError(submitError.response?.data?.message || 'Your application could not be saved. Please review the form and try again.');
@@ -123,9 +141,27 @@ const ApplicantPortal = () => {
                 {schoolWarning && <div className="alert alert-warning" role="alert">{schoolWarning}</div>}
                 {paymentMessage && <div className={`alert ${application?.status !== 'PENDING_PAYMENT' ? 'alert-success' : 'alert-warning'}`} role="status">{paymentMessage}</div>}
 
+                {applications.length > 1 && (
+                    <div className="d-flex flex-wrap gap-2 mb-3" aria-label="Your ward applications">
+                        {applications.map(item => (
+                            <button
+                                key={item.id}
+                                type="button"
+                                className={`btn btn-sm ${application?.id === item.id && !isNewApplication ? 'btn-primary' : 'btn-outline-primary'}`}
+                                onClick={() => {
+                                    setSelectedApplicationId(item.id);
+                                    setIsNewApplication(false);
+                                }}
+                            >
+                                {item.studentName} · {item.status.replaceAll('_', ' ')}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
                 {loading ? (
                     <div className="applicant-loading"><span className="spinner-border" role="status" /><span>Loading your application…</span></div>
-                ) : application?.status === 'ENROLLED' ? (
+                ) : !isNewApplication && application?.status === 'ENROLLED' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -133,24 +169,27 @@ const ApplicantPortal = () => {
                         <p><strong>Admission number:</strong> {application.studentAdmissionNumber}</p>
                         <p className="text-muted">Enrollment is confirmed. The school team will contact the parent or guardian if a notification could not be delivered.</p>
                         <div className="application-status-badge">ENROLLED</div>
+                        <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : application?.status === 'EXAM_PASSED' ? (
+                ) : !isNewApplication && application?.status === 'EXAM_PASSED' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
                         <h2>{application.studentName} passed the entrance exam.</h2>
                         <p className="text-muted">The school team will confirm enrollment and send a notification to the parent or guardian.</p>
                         <div className="application-status-badge">AWAITING ENROLLMENT</div>
+                        <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : application?.status === 'EXAM_FAILED' ? (
+                ) : !isNewApplication && application?.status === 'EXAM_FAILED' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><ShieldCheck size={26} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
                         <h2>Entrance exam result recorded.</h2>
                         <p className="text-muted">The school team will contact you about the next steps for {application.studentName}.</p>
                         <div className="application-status-badge">EXAM RESULT RECORDED</div>
+                        <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : application && application.status !== 'PENDING_PAYMENT' ? (
+                ) : !isNewApplication && application && application.status !== 'PENDING_PAYMENT' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -158,8 +197,9 @@ const ApplicantPortal = () => {
                         <p><strong>{application.studentName}</strong> · {application.classApplyingFor}</p>
                         <p className="text-muted">We have received the application fee and your details. The school team will review your application and contact you.</p>
                         <div className="application-status-badge">{application.status.replaceAll('_', ' ')}</div>
+                        <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : application ? (
+                ) : !isNewApplication && application ? (
                     <article className="application-status-card pending">
                         <div className="application-status-icon"><CreditCard size={26} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -169,8 +209,11 @@ const ApplicantPortal = () => {
                         <button type="button" className="btn btn-dark admissions-submit" onClick={() => startPayment(application.id)} disabled={busy}>
                             {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <>Pay {application.currency} {fee} securely <CreditCard size={17} className="ms-2" /></>}
                         </button>
+                        <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
                 ) : (
+                    <>
+                    {application && <button type="button" className="btn btn-outline-secondary mb-3" onClick={() => setIsNewApplication(false)}>Back to this application</button>}
                     <form className="applicant-form-card admissions-form" onSubmit={submitApplication}>
                         <div className="applicant-form-section">
                             <span className="applicant-step">01</span>
@@ -210,6 +253,7 @@ const ApplicantPortal = () => {
                             {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <>Save application and continue to payment <CreditCard size={17} className="ms-2" /></>}
                         </button>
                     </form>
+                    </>
                 )}
             </section>
             <footer className="admissions-footer"><span>© {new Date().getFullYear()} {school?.schoolName || 'School'}</span><Link to="/admissions">Public school information</Link></footer>
