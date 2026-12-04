@@ -580,20 +580,26 @@ const StudentList = () => {
                     }
                     .no-print { display: none !important; }
                     .id-card-print-page {
-                        display: grid;
-                        grid-template-columns: repeat(2, 85.6mm);
-                        grid-template-rows: repeat(4, 54mm);
+                        display: flex;
+                        flex-flow: row wrap;
+                        width: 100%;
+                        height: 240mm;
                         gap: 8mm;
                         justify-content: center;
                         align-content: start;
+                        box-sizing: border-box;
                         page-break-after: always;
                         break-after: page;
+                        page-break-inside: avoid;
+                        break-inside: avoid;
                     }
                     .id-card-print-page:last-child { page-break-after: auto; break-after: auto; }
                     .id-card-item {
                         width: 85.6mm; height: 54mm; border: 1px solid rgba(148,163,184,0.7);
                         border-radius: 3mm; overflow: hidden; background: linear-gradient(135deg, #0f172a 0%, #111827 35%, #1f2937 100%);
                         position: relative; -webkit-print-color-adjust: exact;
+                        box-sizing: border-box; flex: 0 0 85.6mm;
+                        break-inside: avoid; page-break-inside: avoid;
                         font-family: 'Segoe UI', sans-serif; margin: 0;
                         box-shadow: 0 8px 18px rgba(15, 23, 42, 0.15);
                     }
@@ -640,19 +646,22 @@ const StudentList = () => {
                     }
                     .card-back-header {
                         display: flex; align-items: center; justify-content: center; gap: 8px;
-                        padding: 9px 10px 6px; border-bottom: 1px solid #cbd5e1; color: #0f172a;
+                        padding: 7px 8px 5px; border-bottom: 1px solid #cbd5e1; color: #0f172a;
                     }
                     .card-back-content {
-                        padding: 9px 12px; text-align: center; color: #334155; font-size: 8px; line-height: 1.3;
+                        display: flex; flex-direction: column; justify-content: center;
+                        box-sizing: border-box; max-width: 100%;
+                        padding: 5px 8px 15px; text-align: center; color: #334155;
+                        font-size: 8px; line-height: 1.2; overflow-wrap: anywhere;
                     }
                     .card-back-content strong {
-                        display: block; margin: 3px 0; color: #0f172a; font-size: 9px; text-transform: uppercase;
+                        display: block; margin: 2px 0; color: #0f172a; font-size: 9px; text-transform: uppercase;
                     }
-                    .card-back-contact { margin-top: 4px; overflow-wrap: anywhere; }
+                    .card-back-contact { margin-top: 2px; overflow-wrap: anywhere; word-break: break-word; }
                     .card-back-footer {
                         position: absolute; right: 0; bottom: 0; left: 0;
-                        padding: 5px 8px; background: #0f172a; color: #dbeafe;
-                        font-size: 7px; text-align: center; letter-spacing: 0.3px;
+                        box-sizing: border-box; padding: 4px 6px; background: #0f172a; color: #dbeafe;
+                        font-size: 6px; line-height: 1.2; text-align: center; letter-spacing: 0.2px;
                     }
                 }
                 `}
