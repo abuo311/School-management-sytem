@@ -45,6 +45,14 @@ public class SchoolSettings {
     private String logoUrl;
 
     @Lob
+    @Column(name = "admissions_background_url", columnDefinition = "LONGTEXT")
+    private String admissionsBackgroundUrl;
+
+    @Lob
+    @Column(name = "application_background_url", columnDefinition = "LONGTEXT")
+    private String applicationBackgroundUrl;
+
+    @Lob
     @Column(name = "head_teacher_sign", columnDefinition = "LONGTEXT")
     private String headTeacherSign;
 

@@ -106,7 +106,11 @@ const AdmissionsPage = () => {
                 </nav>
             </header>
 
-            <section className="admissions-hero">
+            <section className="admissions-hero" style={school?.admissionsBackgroundUrl ? {
+                backgroundImage: `linear-gradient(rgba(251, 250, 246, .79), rgba(251, 250, 246, .79)), url("${school.admissionsBackgroundUrl}")`,
+                backgroundPosition: 'center',
+                backgroundSize: 'cover'
+            } : undefined}>
                 <div className="admissions-hero-copy">
                     <span className="admissions-eyebrow"><School size={15} /> Admissions information</span>
                     <h1>A confident start<br />to a brighter future.</h1>

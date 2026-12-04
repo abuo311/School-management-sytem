@@ -20,6 +20,8 @@ import java.util.Objects;
 @CrossOrigin(origins = "https://school-management-sytem-seven.vercel.app/:5173")
 public class SettingsController {
 
+    private static final int MAX_BACKGROUND_DATA_LENGTH = 3_000_000;
+
     private final SettingsRepository settingsRepository;
     private final SchoolBrandingService schoolBrandingService;
     private final SystemResetService systemResetService;
@@ -44,6 +46,10 @@ public class SettingsController {
 
     @PostMapping
     public SchoolSettings updateSettings(@RequestBody SchoolSettings settings) {
+        settings.setAdmissionsBackgroundUrl(
+                validateBackgroundImage(settings.getAdmissionsBackgroundUrl(), "Admissions background"));
+        settings.setApplicationBackgroundUrl(
+                validateBackgroundImage(settings.getApplicationBackgroundUrl(), "Application background"));
         Optional<SchoolSettings> existingOpt = settingsRepository.findFirstByOrderByIdAsc();
 
         if (existingOpt.isPresent()) {
@@ -92,6 +98,8 @@ public class SettingsController {
 
             // 3. Update Global Images
             existing.setLogoUrl(settings.getLogoUrl());
+            existing.setAdmissionsBackgroundUrl(settings.getAdmissionsBackgroundUrl());
+            existing.setApplicationBackgroundUrl(settings.getApplicationBackgroundUrl());
             existing.setHeadTeacherSign(settings.getHeadTeacherSign());
             existing.setSchoolStamp(settings.getSchoolStamp());
 
@@ -146,6 +154,18 @@ public class SettingsController {
             return onlyWord.substring(0, Math.min(3, onlyWord.length()));
         }
         return prefix.length() == 0 ? "SCH" : prefix.toString();
+    }
+
+    private String validateBackgroundImage(String imageData, String fieldName) {
+        if (imageData == null || imageData.isBlank()) {
+            return null;
+        }
+        if (imageData.length() > MAX_BACKGROUND_DATA_LENGTH
+                || !imageData.matches("data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    fieldName + " must be a JPEG, PNG, or WebP image smaller than 3 MB.");
+        }
+        return imageData;
     }
 
     @PostMapping("/reset-system")

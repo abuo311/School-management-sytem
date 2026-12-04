@@ -13,6 +13,8 @@ public record PublicSchoolInfoDto(
         String currentTerm,
         String headMasterName,
         String logoUrl,
+        String admissionsBackgroundUrl,
+        String applicationBackgroundUrl,
         List<String> classes,
         BigDecimal applicationFee,
         String currency) {

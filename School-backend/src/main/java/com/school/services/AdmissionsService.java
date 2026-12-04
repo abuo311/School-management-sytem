@@ -73,7 +73,7 @@ public class AdmissionsService {
             @Value("${admissions.application-fee:200.00}") BigDecimal applicationFee,
             @Value("${paystack.currency:GHS}") String currency,
             @Value("${paystack.secret-key:}") String secretKey,
-            @Value("${paystack.admissions-callback-url:http://localhost:5173/apply}") String callbackUrl) {
+            @Value("${paystack.admissions-callback-url:https://school-management-sytem-seven.vercel.app/apply}") String callbackUrl) {
         this.restClient = restClientBuilder.baseUrl("https://api.paystack.co").build();
         this.objectMapper = objectMapper;
         this.applicationRepository = applicationRepository;
@@ -121,6 +121,8 @@ public class AdmissionsService {
                 settings.getCurrentTerm(),
                 settings.getHeadMasterName(),
                 settings.getLogoUrl(),
+                settings.getAdmissionsBackgroundUrl(),
+                settings.getApplicationBackgroundUrl(),
                 classes,
                 applicationFee,
                 currency);

@@ -2,6 +2,19 @@ import React, { useState, useEffect } from 'react';
 import API from '../services/api';
 import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw } from 'lucide-react';
 
+const WEBSITE_BACKGROUND_FIELDS = [
+    {
+        key: 'admissionsBackgroundUrl',
+        label: 'Admissions information page',
+        description: 'Shown behind the public admissions welcome banner.'
+    },
+    {
+        key: 'applicationBackgroundUrl',
+        label: 'Applicant application form',
+        description: 'Shown behind the learner and parent/guardian application form.'
+    }
+];
+
 const Settings = () => {
     const deriveStudentIdPrefix = (schoolName) => {
         const words = String(schoolName || '').toUpperCase().match(/[A-Z0-9]+/g) || [];
@@ -17,6 +30,8 @@ const Settings = () => {
         phone: '',
         email: '',
         logoUrl: '',
+        admissionsBackgroundUrl: '',
+        applicationBackgroundUrl: '',
         academicYear: '2025/2026',
         currentTerm: 'Term 1',
         headMasterName: '',
@@ -75,6 +90,8 @@ const Settings = () => {
                 setConfig({
                     ...res.data,
                     studentIdPrefix: res.data.studentIdPrefix || 'PPS',
+                    admissionsBackgroundUrl: res.data.admissionsBackgroundUrl || '',
+                    applicationBackgroundUrl: res.data.applicationBackgroundUrl || '',
                     formMasters: masters,
                     staffRemarks: remarks
                 });
@@ -125,6 +142,52 @@ const Settings = () => {
             };
         };
         reader.readAsDataURL(file);
+    };
+
+    const handleBackgroundUpload = (event, field) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            alert('Choose a JPEG, PNG, or WebP image.');
+            event.target.value = '';
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            alert('Choose an image smaller than 15 MB.');
+            event.target.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const image = new Image();
+            image.onload = () => {
+                const maxEdge = 1920;
+                const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.width * scale));
+                canvas.height = Math.max(1, Math.round(image.height * scale));
+                const context = canvas.getContext('2d');
+                if (!context) {
+                    alert('The selected image could not be processed. Please try another image.');
+                    return;
+                }
+                context.fillStyle = '#ffffff';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                const compressedImage = canvas.toDataURL('image/jpeg', 0.78);
+                if (compressedImage.length > 2_900_000) {
+                    alert('This image is still too large after compression. Choose a smaller image.');
+                    return;
+                }
+                setConfig(current => ({ ...current, [field]: compressedImage }));
+            };
+            image.onerror = () => alert('The selected file is not a readable image.');
+            image.src = typeof reader.result === 'string' ? reader.result : '';
+        };
+        reader.onerror = () => alert('The selected image could not be read. Please try again.');
+        reader.readAsDataURL(file);
+        event.target.value = '';
     };
 
     const addFormMaster = () => {
@@ -319,6 +382,41 @@ const Settings = () => {
                                 <input type="email" className="form-control bg-light border-0"
                                        value={config.email} onChange={e => setConfig({...config, email: e.target.value})} />
                             </div>
+                        </div>
+                    </div>
+
+                    <div className="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                        <h5 className="fw-bold mb-2 d-flex align-items-center gap-2">
+                            <ImageIcon size={20} style={{ color: goldColor }} /> Website Management
+                        </h5>
+                        <p className="text-muted small mb-4">
+                            Upload backgrounds for the public admissions banner and applicant form. Images are optimized before saving.
+                        </p>
+                        <div className="row g-4">
+                            {WEBSITE_BACKGROUND_FIELDS.map(background => (
+                                <div className="col-md-6" key={background.key}>
+                                    <label className="small fw-bold mb-1 d-block">{background.label}</label>
+                                    <div className="border rounded-3 mb-2 overflow-hidden bg-light d-flex align-items-center justify-content-center"
+                                         style={{ height: 150 }}>
+                                        {config[background.key] ? (
+                                            <img src={config[background.key]} alt={`${background.label} preview`}
+                                                 className="w-100 h-100" style={{ objectFit: 'cover' }} />
+                                        ) : (
+                                            <span className="small text-muted">No background image selected</span>
+                                        )}
+                                    </div>
+                                    <p className="text-muted small mb-2">{background.description}</p>
+                                    <input type="file" className="form-control form-control-sm" accept="image/jpeg,image/png,image/webp"
+                                           aria-label={`Upload ${background.label.toLowerCase()} background`}
+                                           onChange={event => handleBackgroundUpload(event, background.key)} />
+                                    {config[background.key] && (
+                                        <button type="button" className="btn btn-link btn-sm text-danger px-0"
+                                                onClick={() => setConfig(current => ({ ...current, [background.key]: '' }))}>
+                                            Remove background
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
                         </div>
                     </div>
 

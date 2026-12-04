@@ -4,11 +4,13 @@ import com.school.entities.SchoolSettings;
 import com.school.repositories.SettingsRepository;
 import com.school.services.SchoolBrandingService;
 import com.school.services.SystemResetService;
+import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -54,5 +56,37 @@ class SettingsControllerTest {
         controller.updateSettings(update);
 
         assertEquals("CUSTOM", existing.getStudentIdPrefix());
+    }
+
+    @Test
+    void savesAdmissionsAndApplicationBackgrounds() {
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        SchoolSettings existing = new SchoolSettings();
+        when(settingsRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(existing));
+        when(settingsRepository.save(existing)).thenReturn(existing);
+
+        SchoolSettings update = new SchoolSettings();
+        update.setAdmissionsBackgroundUrl("data:image/jpeg;base64,/9j/2Q==");
+        update.setApplicationBackgroundUrl("data:image/webp;base64,UklGRg==");
+
+        SettingsController controller = new SettingsController(
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class));
+
+        controller.updateSettings(update);
+
+        assertEquals(update.getAdmissionsBackgroundUrl(), existing.getAdmissionsBackgroundUrl());
+        assertEquals(update.getApplicationBackgroundUrl(), existing.getApplicationBackgroundUrl());
+    }
+
+    @Test
+    void rejectsNonImageBackgroundData() {
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        SchoolSettings update = new SchoolSettings();
+        update.setAdmissionsBackgroundUrl("javascript:alert(1)");
+
+        SettingsController controller = new SettingsController(
+                settingsRepository, mock(SchoolBrandingService.class), mock(SystemResetService.class));
+
+        assertThrows(ResponseStatusException.class, () -> controller.updateSettings(update));
     }
 }
