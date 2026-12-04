@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-    ArrowRight, BookOpen, CheckCircle2, GraduationCap, MapPin, Phone,
+    ArrowRight, BookOpen, CheckCircle2, Eye, EyeOff, GraduationCap, MapPin, Phone,
     Mail, Menu, School, Send, ShieldCheck, X
 } from 'lucide-react';
 import API from '../services/api';
@@ -14,6 +14,7 @@ const AdmissionsPage = () => {
     const [schoolError, setSchoolError] = useState('');
     const [navigationOpen, setNavigationOpen] = useState(false);
     const [accountMode, setAccountMode] = useState('register');
+    const [showAccountPassword, setShowAccountPassword] = useState(false);
     const [account, setAccount] = useState({ fullName: '', email: '', password: '' });
     const [accountError, setAccountError] = useState('');
     const [accountBusy, setAccountBusy] = useState(false);
@@ -238,8 +239,8 @@ const AdmissionsPage = () => {
                         Continue to your application <ArrowRight size={16} className="ms-2" />
                     </button>
                     <div className="admissions-form-tabs" role="tablist" aria-label="Applicant account options">
-                        <button type="button" className={accountMode === 'register' ? 'active' : ''} onClick={() => { setAccountMode('register'); setAccountError(''); }}>Create account</button>
-                        <button type="button" className={accountMode === 'login' ? 'active' : ''} onClick={() => { setAccountMode('login'); setAccountError(''); }}>I already have an account</button>
+                        <button type="button" className={accountMode === 'register' ? 'active' : ''} onClick={() => { setAccountMode('register'); setAccountError(''); setShowAccountPassword(false); }}>Create account</button>
+                        <button type="button" className={accountMode === 'login' ? 'active' : ''} onClick={() => { setAccountMode('login'); setAccountError(''); setShowAccountPassword(false); }}>I already have an account</button>
                     </div>
                     {accountError && <div className="alert alert-danger py-2 small" role="alert">{accountError}</div>}
                     <form onSubmit={handleAccountSubmit} className="admissions-form">
@@ -253,11 +254,33 @@ const AdmissionsPage = () => {
                             Email address
                             <input className="form-control" type="email" value={account.email} onChange={event => setAccount({ ...account, email: event.target.value })} autoComplete="email" required maxLength={120} />
                         </label>
-                        <label>
-                            Password
-                            <input className="form-control" type="password" value={account.password} onChange={event => setAccount({ ...account, password: event.target.value })} autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'} required minLength={8} maxLength={100} />
+                        <div className="admissions-password-field">
+                            <label htmlFor="applicant-account-password">Password</label>
+                            <div className="input-group admissions-password-group">
+                                <input
+                                    id="applicant-account-password"
+                                    className="form-control"
+                                    type={showAccountPassword ? 'text' : 'password'}
+                                    value={account.password}
+                                    onChange={event => setAccount({ ...account, password: event.target.value })}
+                                    autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'}
+                                    required
+                                    minLength={8}
+                                    maxLength={100}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn admissions-password-toggle"
+                                    onClick={() => setShowAccountPassword(visible => !visible)}
+                                    aria-label={showAccountPassword ? 'Hide password' : 'Show password'}
+                                    aria-pressed={showAccountPassword}
+                                    title={showAccountPassword ? 'Hide password' : 'Show password'}
+                                >
+                                    {showAccountPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
+                            </div>
                             {accountMode === 'register' && <small className="text-muted">Use at least 8 characters.</small>}
-                        </label>
+                        </div>
                         <button className="btn btn-dark admissions-submit" disabled={accountBusy}>
                             {accountBusy ? <span className="spinner-border spinner-border-sm me-2" /> : <>{accountMode === 'register' ? 'Create account and continue' : 'Sign in and continue'} <ArrowRight size={16} className="ms-2" /></>}
                         </button>

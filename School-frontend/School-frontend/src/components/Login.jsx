@@ -161,8 +161,17 @@ const Login = () => {
                                 <label className="form-label small fw-black text-muted text-uppercase" style={{ fontSize: '0.7rem' }}>Access Key</label>
                                 <div className="input-group border-2 rounded-3 overflow-hidden shadow-sm">
                                     <span className="input-group-text bg-white border-end-0 text-muted px-3"><Lock size={18} style={{ color: goldColor }}/></span>
-                                    <input type={showPassword ? "text" : "password"} className="form-control bg-white border-x-0 py-3 shadow-none fw-bold" placeholder="••••••••" value={credentials.password} onChange={(e) => setCredentials({...credentials, password: e.target.value})} required />
-                                    <button type="button" className="input-group-text bg-white border-start-0 text-muted px-3" onClick={() => setShowPassword(!showPassword)} style={{ borderLeft: 'none' }}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
+                                    <input type={showPassword ? "text" : "password"} className="form-control bg-white border-x-0 py-3 shadow-none fw-bold" placeholder="••••••••" autoComplete="current-password" aria-label="Password" value={credentials.password} onChange={(e) => setCredentials({...credentials, password: e.target.value})} required />
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline-secondary bg-white border-start-0 text-muted px-3"
+                                        onClick={() => setShowPassword(value => !value)}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        aria-pressed={showPassword}
+                                        title={showPassword ? 'Hide password' : 'Show password'}
+                                    >
+                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
                                 </div>
                             </div>
 

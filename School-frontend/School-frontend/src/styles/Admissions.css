@@ -391,6 +391,33 @@
     font-weight: 700;
 }
 
+.admissions-password-field {
+    display: grid;
+    gap: 7px;
+}
+
+.admissions-password-field > label {
+    margin: 0;
+}
+
+.admissions-form .admissions-password-group .form-control {
+    border-radius: 8px 0 0 8px;
+}
+
+.admissions-form .admissions-password-toggle {
+    min-width: 48px;
+    border: 1px solid #dce2da;
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    color: var(--admissions-green);
+    background: #f7f9f5;
+}
+
+.admissions-form .admissions-password-toggle:hover {
+    color: var(--admissions-ink);
+    background: #edf2eb;
+}
+
 .admissions-form .form-control,
 .admissions-form .form-select {
     min-height: 48px;
