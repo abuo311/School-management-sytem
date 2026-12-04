@@ -15,6 +15,20 @@ const accountCategories = [
     { id: 'applicants', label: 'Applicants' }
 ];
 
+const getApiErrorMessage = (error, fallback) => {
+    const responseData = error?.response?.data;
+    if (typeof responseData === 'string' && responseData.trim()) return responseData;
+
+    if (responseData && typeof responseData === 'object') {
+        const message = responseData.message || responseData.error || responseData.detail;
+        if (typeof message === 'string' && message.trim()) return message;
+    }
+
+    return typeof error?.message === 'string' && error.message.trim()
+        ? error.message
+        : fallback;
+};
+
 const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
         reject(new Error('Choose a JPEG, PNG, or WebP image.'));
@@ -178,7 +192,7 @@ const UserManagement = () => {
             await API.delete(`/users/${id}`);
             fetchUsers();
         } catch (err) {
-            alert(err.response?.data || "Could not delete user.");
+            alert(getApiErrorMessage(err, "Could not delete user."));
         }
     };
 
