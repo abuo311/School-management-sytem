@@ -55,9 +55,13 @@ const AdmissionsPage = () => {
             storeSession(response.data);
             navigate('/apply', { replace: true });
         } catch (error) {
-            setAccountError(error.message === 'This portal is for applicant accounts. Use the staff sign-in page for school staff.'
+            const applicantOnlyError = error.message === 'This portal is for applicant accounts. Use the staff sign-in page for school staff.';
+            const connectionError = !error.response && (error.request || error.code === 'ERR_NETWORK');
+            setAccountError(applicantOnlyError
                 ? error.message
-                : error.response?.data?.message || (
+                : connectionError
+                    ? 'The admissions server could not be reached. Make sure the backend is running, then try again.'
+                    : error.response?.data?.message || (
                     accountMode === 'register'
                         ? 'We could not create your account. Check your details or sign in if you already registered.'
                         : 'We could not sign you in. Check your email and password.'
@@ -170,6 +174,7 @@ const AdmissionsPage = () => {
                     <span className="admissions-eyebrow">Your next step</span>
                     <h2>Create your applicant account first.</h2>
                     <p>Sign up with your email address, then complete the learner and guardian details. The application is submitted after the GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')} fee is confirmed by Paystack.</p>
+                    <p className="text-muted">After successful sign-in, the applicant portal opens with the learner and parent/guardian form.</p>
                     <div className="admissions-fee-tag"><ShieldCheck size={18} /> Secure payment · GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')}</div>
                 </div>
                 <div className="admissions-form-card">
