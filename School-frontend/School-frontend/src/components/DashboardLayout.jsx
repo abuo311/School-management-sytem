@@ -222,7 +222,7 @@ const DashboardLayout = () => {
                    style={{ width: '280px', height: '100vh', color: '#fff' }}>
 
                 <div className="sidebar-header p-4 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25">
-                    <div className="d-flex align-items-center gap-2 overflow-hidden">
+                    <div className="d-flex align-items-center gap-2" style={{ minWidth: 0, flex: 1 }}>
                         <div className="flex-shrink-0 d-flex align-items-center justify-content-center bg-white rounded-3 overflow-hidden"
                              style={{ width: '48px', height: '48px', border: `1px solid ${goldColor}`, padding: '4px' }}>
                             {schoolInfo.logo ? (
@@ -233,7 +233,7 @@ const DashboardLayout = () => {
                             )}
                         </div>
                         <h5 className="fw-black mb-0 text-white text-uppercase"
-                            style={{ letterSpacing: '0.5px', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            style={{ minWidth: 0, overflowWrap: 'anywhere', letterSpacing: '0.5px', fontSize: '0.9rem', lineHeight: 1.2 }}>
                             {schoolInfo.name}
                         </h5>
                     </div>
