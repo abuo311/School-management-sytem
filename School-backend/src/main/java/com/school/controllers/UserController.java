@@ -50,9 +50,8 @@ public class UserController {
     @GetMapping("/unassigned")
     public ResponseEntity<?> getUnassignedUsers() {
         try {
-            // This calls the custom query we will add to the Repository below
             List<User> users = userRepository.findUnassignedUsers().stream()
-                    .filter(user -> user.getRole() != Role.APPLICANT)
+                    .filter(user -> user.getRole() == Role.TEACHER && user.isEnabled())
                     .toList();
             return ResponseEntity.ok(users);
         } catch (Exception e) {

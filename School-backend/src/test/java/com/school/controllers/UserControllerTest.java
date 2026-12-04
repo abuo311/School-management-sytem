@@ -24,6 +24,30 @@ import static org.mockito.Mockito.when;
 class UserControllerTest {
 
     @Test
+    void returnsOnlyActiveUnassignedTeacherAccounts() {
+        UserRepository userRepository = mock(UserRepository.class);
+        UserController controller = new UserController();
+        ReflectionTestUtils.setField(controller, "userRepository", userRepository);
+
+        User teacherAccount = new User();
+        teacherAccount.setRole(Role.TEACHER);
+        teacherAccount.setEnabled(true);
+        User inactiveTeacherAccount = new User();
+        inactiveTeacherAccount.setRole(Role.TEACHER);
+        inactiveTeacherAccount.setEnabled(false);
+        User managerAccount = new User();
+        managerAccount.setRole(Role.MANAGER);
+        managerAccount.setEnabled(true);
+        when(userRepository.findUnassignedUsers())
+                .thenReturn(List.of(teacherAccount, inactiveTeacherAccount, managerAccount));
+
+        var response = controller.getUnassignedUsers();
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(List.of(teacherAccount), response.getBody());
+    }
+
+    @Test
     void returnsConflictWhenUserIsReferencedBySchoolRecords() {
         UserRepository userRepository = mock(UserRepository.class);
         TeacherRepository teacherRepository = mock(TeacherRepository.class);

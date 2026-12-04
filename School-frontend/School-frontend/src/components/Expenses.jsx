@@ -157,7 +157,10 @@ const Expenses = () => {
             {account && (
                 <div className="row g-3 mb-4">
                     {[
-                        { label: 'Total income', value: account.totalIncome },
+                        { label: 'School fee income', value: account.feeIncome },
+                        { label: 'Canteen income', value: account.canteenIncome },
+                        { label: 'Admissions application fees', value: account.admissionIncome },
+                        { label: 'Total school income', value: account.totalIncome },
                         { label: 'Recorded expenses', value: account.recordedExpenses },
                         { label: 'Payroll paid', value: account.payrollPaid }
                     ].map(item => (
@@ -172,7 +175,7 @@ const Expenses = () => {
             )}
 
             <div className="alert alert-info py-2">
-                Income includes collected school and canteen fees. Paid payroll is included automatically; do not enter payroll again as a manual expense.
+                Total income combines collected school fees, canteen payments, and successful GHS admissions application fees. Paid payroll is included automatically; do not enter payroll again as a manual expense.
             </div>
 
             <div className="row g-4 align-items-start">

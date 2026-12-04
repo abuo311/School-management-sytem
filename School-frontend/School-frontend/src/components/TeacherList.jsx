@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import * as bootstrap from 'bootstrap';
 import API from '../services/api';
-import { UserPlus, Trash2, Search, Edit, User, Camera } from 'lucide-react';
+import { UserPlus, Trash2, Search, Edit, User, Camera, Link } from 'lucide-react';
 
 const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -46,6 +46,8 @@ const getApiErrorMessage = (error, fallback) => {
 
 const TeacherList = () => {
     const [teachers, setTeachers] = useState([]);
+    const [availableUsers, setAvailableUsers] = useState([]);
+    const [accountLoadError, setAccountLoadError] = useState('');
     const [nonTeachingStaff, setNonTeachingStaff] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(false);
@@ -64,7 +66,8 @@ const TeacherList = () => {
         lastName: '',
         email: '',
         specialization: '',
-        profilePhoto: ''
+        profilePhoto: '',
+        user: { id: '' }
     });
 
     const handlePhotoChange = async (event, updateForm) => {
@@ -98,6 +101,21 @@ const TeacherList = () => {
         }
     }, []);
 
+    const fetchAvailableTeacherAccounts = useCallback(async () => {
+        setAccountLoadError('');
+        setAvailableUsers([]);
+        try {
+            const res = await API.get('/users/unassigned');
+            const accounts = Array.isArray(res.data) ? res.data : [];
+            setAvailableUsers(accounts.filter(user =>
+                user.role === 'TEACHER' && user.enabled === true && user.status !== 'INACTIVE'
+            ));
+        } catch (err) {
+            setAvailableUsers([]);
+            setAccountLoadError(getApiErrorMessage(err, 'Could not load active teacher accounts.'));
+        }
+    }, []);
+
     const fetchNonTeachingStaff = useCallback(async () => {
         setNonTeachingLoading(true);
         try {
@@ -112,12 +130,13 @@ const TeacherList = () => {
 
     useEffect(() => {
         fetchTeachers();
+        fetchAvailableTeacherAccounts();
         fetchNonTeachingStaff();
         return () => {
             const backdrops = document.querySelectorAll('.modal-backdrop');
             backdrops.forEach(b => b.remove());
         };
-    }, [fetchTeachers, fetchNonTeachingStaff]);
+    }, [fetchTeachers, fetchAvailableTeacherAccounts, fetchNonTeachingStaff]);
 
     const handleNonTeachingSubmit = async (event) => {
         event.preventDefault();
@@ -166,11 +185,30 @@ const TeacherList = () => {
                 lastName: teacher.lastName || '',
                 email: teacher.email || '',
                 specialization: teacher.specialization || '',
-                profilePhoto: teacher.profilePhoto || ''
+                profilePhoto: teacher.profilePhoto || '',
+                user: {
+                    id: teacher.user?.role === 'TEACHER' && teacher.user.enabled === true
+                        ? teacher.user.id.toString()
+                        : ''
+                }
             });
+            if (teacher.user?.role === 'TEACHER' && teacher.user.enabled === true) {
+                setAvailableUsers(current => current.some(user => user.id === teacher.user.id)
+                    ? current
+                    : [teacher.user, ...current]);
+            }
         } else {
             setIsEditing(false);
-            setFormData({ id: null, firstName: '', lastName: '', email: '', specialization: '', profilePhoto: '' });
+            fetchAvailableTeacherAccounts();
+            setFormData({
+                id: null,
+                firstName: '',
+                lastName: '',
+                email: '',
+                specialization: '',
+                profilePhoto: '',
+                user: { id: '' }
+            });
         }
         const modalElement = document.getElementById('teacherModal');
         const modal = new bootstrap.Modal(modalElement);
@@ -179,12 +217,20 @@ const TeacherList = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!formData.user.id) {
+            alert('Link this teacher profile to an active TEACHER account.');
+            return;
+        }
 
         try {
+            const teacherPayload = {
+                ...formData,
+                user: { id: Number(formData.user.id) }
+            };
             if (isEditing) {
-                await API.put(`/teachers/${formData.id}`, formData);
+                await API.put(`/teachers/${formData.id}`, teacherPayload);
             } else {
-                await API.post('/teachers', formData);
+                await API.post('/teachers', teacherPayload);
             }
             
             // Proper Modal Dismissal
@@ -193,10 +239,10 @@ const TeacherList = () => {
             if (modalInstance) modalInstance.hide();
 
             await fetchTeachers();
+            await fetchAvailableTeacherAccounts();
         } catch (err) {
             console.error("Submit error:", err);
-            const msg = err.response?.data?.message || err.response?.data || "Failed to save record.";
-            alert(msg);
+            alert(getApiErrorMessage(err, 'Failed to save teacher profile.'));
         }
     };
 
@@ -206,6 +252,7 @@ const TeacherList = () => {
                 await API.delete(`/teachers/${id}`);
                 setTeachers(current => current.filter(teacher => teacher.id !== id));
                 await fetchTeachers();
+                await fetchAvailableTeacherAccounts();
             } catch (err) {
                 console.error("Delete error:", err);
                 alert(getApiErrorMessage(err, "Could not delete staff record."));
@@ -224,7 +271,7 @@ const TeacherList = () => {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h3 className="fw-bold mb-0" style={{ color: blackColor }}>Staff & Teachers</h3>
-                    <p className="text-muted small">Manage teaching and non-teaching staff, profile photos, and contact details</p>
+                    <p className="text-muted small">Manage staff profiles and link teacher records to their attendance accounts.</p>
                 </div>
                 <div className="d-flex gap-2">
                     <div className="input-group d-none d-md-flex" style={{ maxWidth: '250px' }}>
@@ -421,6 +468,33 @@ const TeacherList = () => {
                                 <div className="col-12">
                                     <label className="small fw-bold mb-1">Specialization</label>
                                     <input type="text" className="form-control bg-light border-0 shadow-none" value={formData.specialization} onChange={e => setFormData({...formData, specialization: e.target.value})} required />
+                                </div>
+                                <div className="col-12">
+                                    <label className="small fw-bold mb-1 text-primary d-flex align-items-center gap-1">
+                                        <Link size={14} /> Link to active teacher account
+                                    </label>
+                                    <select
+                                        className="form-select bg-light border-0 shadow-none"
+                                        value={formData.user.id}
+                                        onChange={event => setFormData(current => ({
+                                            ...current,
+                                            user: { id: event.target.value }
+                                        }))}
+                                        required
+                                    >
+                                        <option value="">-- Choose a TEACHER account --</option>
+                                        {availableUsers.map(user => (
+                                            <option key={user.id} value={user.id}>
+                                                {user.fullName || user.username} (@{user.username})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {accountLoadError && <div className="alert alert-danger py-2 mt-2 mb-0 small">{accountLoadError}</div>}
+                                    {!accountLoadError && availableUsers.length === 0 && (
+                                        <div className="form-text">
+                                            Create and activate a TEACHER account in Account Management, then reopen this form.
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>

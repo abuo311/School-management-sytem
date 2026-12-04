@@ -4,6 +4,7 @@ import com.school.dto.AccountSummaryDto;
 import com.school.dto.ExpenseRequest;
 import com.school.entities.Expense;
 import com.school.entities.PayrollStatus;
+import com.school.repositories.AdmissionPaymentRepository;
 import com.school.repositories.CanteenPaymentRepository;
 import com.school.repositories.ExpenseRepository;
 import com.school.repositories.FeeRepository;
@@ -24,16 +25,19 @@ public class ExpenseService {
     private final ExpenseRepository expenseRepository;
     private final FeeRepository feeRepository;
     private final CanteenPaymentRepository canteenPaymentRepository;
+    private final AdmissionPaymentRepository admissionPaymentRepository;
     private final PayrollRecordRepository payrollRecordRepository;
 
     public ExpenseService(
             ExpenseRepository expenseRepository,
             FeeRepository feeRepository,
             CanteenPaymentRepository canteenPaymentRepository,
+            AdmissionPaymentRepository admissionPaymentRepository,
             PayrollRecordRepository payrollRecordRepository) {
         this.expenseRepository = expenseRepository;
         this.feeRepository = feeRepository;
         this.canteenPaymentRepository = canteenPaymentRepository;
+        this.admissionPaymentRepository = admissionPaymentRepository;
         this.payrollRecordRepository = payrollRecordRepository;
     }
 
@@ -71,12 +75,14 @@ public class ExpenseService {
     public AccountSummaryDto getAccountSummary() {
         BigDecimal fees = amount(feeRepository.sumAllCollectedFees());
         BigDecimal canteen = amount(canteenPaymentRepository.sumAllPayments());
+        BigDecimal admissions = amount(admissionPaymentRepository.sumSuccessfulGhsPayments());
         BigDecimal recordedExpenses = amount(expenseRepository.sumAllExpenses());
         BigDecimal payroll = amount(payrollRecordRepository.sumNetPayByStatus(PayrollStatus.PAID));
-        BigDecimal totalIncome = fees.add(canteen);
+        BigDecimal totalIncome = fees.add(canteen).add(admissions);
         BigDecimal totalSpent = recordedExpenses.add(payroll);
         return new AccountSummaryDto(
-                fees, canteen, totalIncome, recordedExpenses, payroll, totalSpent, totalIncome.subtract(totalSpent));
+                fees, canteen, admissions, totalIncome, recordedExpenses, payroll, totalSpent,
+                totalIncome.subtract(totalSpent));
     }
 
     private void validate(ExpenseRequest request) {

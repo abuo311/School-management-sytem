@@ -24,14 +24,21 @@ public class TeacherController {
     }
 
     @PostMapping
-    public ResponseEntity<Teacher> createTeacher(@RequestBody Teacher teacher) {
-        Teacher savedTeacher = teacherService.saveTeacher(teacher);
-        return ResponseEntity.ok(savedTeacher);
+    public ResponseEntity<?> createTeacher(@RequestBody Teacher teacher) {
+        try {
+            return ResponseEntity.ok(teacherService.saveTeacher(teacher));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(exception.getMessage());
+        }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Teacher> updateTeacher(@PathVariable Long id, @RequestBody Teacher teacher) {
-        return ResponseEntity.ok(teacherService.updateTeacher(id, teacher));
+    public ResponseEntity<?> updateTeacher(@PathVariable Long id, @RequestBody Teacher teacher) {
+        try {
+            return ResponseEntity.ok(teacherService.updateTeacher(id, teacher));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(exception.getMessage());
+        }
     }
 
     @DeleteMapping("/{id}")

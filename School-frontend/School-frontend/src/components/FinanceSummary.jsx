@@ -133,19 +133,19 @@ const FinanceSummary = () => {
             <div className="row g-4 mb-5 no-print">
                 <div className="col-12 col-sm-6 col-xl-4">
                     <div className="card shadow-lg rounded-4 p-4 black-gradient text-white h-100 border-top border-warning border-4">
-                        <label className="small fw-bold opacity-50 text-uppercase">Total Projected</label>
+                        <label className="small fw-bold opacity-50 text-uppercase">Projected School Fees</label>
                         <h2 className="fw-bold mb-0 currency-display" style={{color: colors.gold}}>₵{stats.expected.toLocaleString()}</h2>
                     </div>
                 </div>
                 <div className="col-12 col-sm-6 col-xl-4">
                     <div className="card shadow-lg rounded-4 p-4 gold-gradient text-white h-100">
-                        <label className="small fw-bold opacity-75 text-uppercase">Actual Collection</label>
+                        <label className="small fw-bold opacity-75 text-uppercase">School Fees Collected · Selected Term</label>
                         <h2 className="fw-bold mb-0 currency-display">₵{stats.collected.toLocaleString()}</h2>
                     </div>
                 </div>
                 <div className="col-12 col-xl-4">
                     <div className="card shadow-lg rounded-4 p-4 bg-white h-100 border-start border-danger border-4">
-                        <label className="small fw-bold text-muted text-uppercase">Outstanding Debt</label>
+                        <label className="small fw-bold text-muted text-uppercase">Outstanding School Fee Debt</label>
                         <h2 className="fw-bold mb-0 currency-display text-danger">₵{stats.debt.toLocaleString()}</h2>
                     </div>
                 </div>
@@ -154,9 +154,11 @@ const FinanceSummary = () => {
             {accountError && <div className="alert alert-danger" role="alert">{accountError}</div>}
             <div className="row g-4 mb-5 no-print">
                 {[
+                    { label: 'Total School Income · All Time', value: accountSummary?.totalIncome, emphasis: true },
+                    { label: 'Admissions Application Fees · All Time', value: accountSummary?.admissionIncome },
                     { label: 'Recorded Expenses', value: accountSummary?.recordedExpenses },
                     { label: 'Payroll Paid', value: accountSummary?.payrollPaid },
-                    { label: 'Available Account Balance · All Time', value: accountSummary?.availableBalance, emphasis: true }
+                    { label: 'Available Account Balance · All Time', value: accountSummary?.availableBalance }
                 ].map(item => (
                     <div className="col-12 col-sm-6 col-xl-4" key={item.label}>
                         <div className={`card shadow-sm rounded-4 p-4 h-100 ${item.emphasis ? 'bg-dark text-white' : 'bg-white'}`}>
@@ -174,7 +176,7 @@ const FinanceSummary = () => {
                 <div className="col-lg-8">
                     <div className="card shadow-sm rounded-4 p-4 bg-white">
                         <div className="d-flex justify-content-between align-items-center mb-4">
-                            <h5 className="fw-bold text-dark mb-0">Collection Trend</h5>
+                            <h5 className="fw-bold text-dark mb-0">School Fee Collection Trend</h5>
                             <TrendingUp size={20} className="text-muted" />
                         </div>
                         <div style={{ width: '100%', height: 350 }}>
@@ -224,10 +226,10 @@ const FinanceSummary = () => {
                 {/* Efficiency Sidebar */}
                 <div className="col-lg-4">
                     <div className="card shadow-sm rounded-4 p-4 bg-white h-100 border-bottom border-dark border-3">
-                        <h6 className="fw-bold text-muted text-uppercase mb-4 small">Recovery Efficiency</h6>
+                        <h6 className="fw-bold text-muted text-uppercase mb-4 small">Fee Collection Efficiency</h6>
                         <div className="text-center mb-4">
                             <h1 className="display-4 fw-bold" style={{color: colors.darkGold}}>{collectionRate}%</h1>
-                            <p className="text-muted">Total Funds Secured</p>
+                            <p className="text-muted">School fee funds secured for the selected term</p>
                         </div>
                         <div className="progress rounded-pill mb-4" style={{height: '12px', backgroundColor: '#f0f0f0'}}>
                             <div className="progress-bar gold-gradient" style={{width: `${collectionRate}%`}}></div>
@@ -258,7 +260,10 @@ const FinanceSummary = () => {
                         <tr><td>Projected Revenue</td><td>{stats.expected.toLocaleString()}</td></tr>
                         <tr><td>Actual Collected</td><td>{stats.collected.toLocaleString()}</td></tr>
                         <tr><td>Total Arrears</td><td>{stats.debt.toLocaleString()}</td></tr>
-                        <tr><td>All-Time Fee and Canteen Income</td><td>{accountSummary ? Number(accountSummary.totalIncome).toLocaleString() : '—'}</td></tr>
+                        <tr><td>All-Time School Fee Income</td><td>{accountSummary ? Number(accountSummary.feeIncome).toLocaleString() : '—'}</td></tr>
+                        <tr><td>All-Time Canteen Income</td><td>{accountSummary ? Number(accountSummary.canteenIncome).toLocaleString() : '—'}</td></tr>
+                        <tr><td>All-Time Admissions Application Fees</td><td>{accountSummary ? Number(accountSummary.admissionIncome || 0).toLocaleString() : '—'}</td></tr>
+                        <tr><td>All-Time Total School Income</td><td>{accountSummary ? Number(accountSummary.totalIncome).toLocaleString() : '—'}</td></tr>
                         <tr><td>All-Time Recorded Expenses</td><td>{accountSummary ? Number(accountSummary.recordedExpenses).toLocaleString() : '—'}</td></tr>
                         <tr><td>All-Time Payroll Paid</td><td>{accountSummary ? Number(accountSummary.payrollPaid).toLocaleString() : '—'}</td></tr>
                         <tr><td>Available Account Balance</td><td>{accountSummary ? Number(accountSummary.availableBalance).toLocaleString() : '—'}</td></tr>
