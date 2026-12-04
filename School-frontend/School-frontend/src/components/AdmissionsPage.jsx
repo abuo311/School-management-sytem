@@ -5,6 +5,7 @@ import {
     Mail, Menu, School, Send, ShieldCheck, X
 } from 'lucide-react';
 import API from '../services/api';
+import { isApplicantRole, normalizeRole } from '../services/auth';
 import '../styles/Admissions.css';
 
 const AdmissionsPage = () => {
@@ -45,7 +46,7 @@ const AdmissionsPage = () => {
 
     const storeSession = (user) => {
         sessionStorage.setItem('token', user.token);
-        sessionStorage.setItem('userRole', user.role);
+        sessionStorage.setItem('userRole', normalizeRole(user.role));
         sessionStorage.setItem('userName', user.username);
         if (user.fullName) sessionStorage.setItem('fullName', user.fullName);
         if (user.profilePhoto) sessionStorage.setItem('profilePhoto', user.profilePhoto);
@@ -69,7 +70,7 @@ const AdmissionsPage = () => {
                 username: account.email.trim().toLowerCase(),
                 password: account.password
             });
-            if (response.data?.role !== 'APPLICANT' || !response.data?.token) {
+            if (!isApplicantRole(response.data?.role) || !response.data?.token) {
                 throw new Error('This portal is for applicant accounts. Use the staff sign-in page for school staff.');
             }
             storeSession(response.data);
@@ -226,7 +227,7 @@ const AdmissionsPage = () => {
                         type="button"
                         className="btn btn-primary w-100 mb-3"
                         onClick={() => {
-                            if (sessionStorage.getItem('token') && sessionStorage.getItem('userRole') === 'APPLICANT') {
+                            if (sessionStorage.getItem('token') && isApplicantRole(sessionStorage.getItem('userRole'))) {
                                 navigate('/apply');
                                 return;
                             }

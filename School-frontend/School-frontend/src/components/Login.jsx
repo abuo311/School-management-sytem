@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import { isApplicantRole, normalizeRole } from '../services/auth';
 import {
     Lock, User, LogIn, GraduationCap,
     Eye, EyeOff, Mail, Phone, HelpCircle, X, CreditCard
@@ -60,8 +61,9 @@ const Login = () => {
             sessionStorage.clear();
             const res = await API.post('/auth/login', credentials);
             if (res.data && res.data.token) {
+                const userRole = normalizeRole(res.data.role);
                 sessionStorage.setItem('token', res.data.token);
-                sessionStorage.setItem('userRole', res.data.role);
+                sessionStorage.setItem('userRole', userRole);
                 sessionStorage.setItem('userName', res.data.username);
                 if (res.data.fullName) sessionStorage.setItem('fullName', res.data.fullName);
                 if (res.data.profilePhoto) sessionStorage.setItem('profilePhoto', res.data.profilePhoto);
@@ -69,7 +71,7 @@ const Login = () => {
                 sessionStorage.setItem('appLastActivityAt', String(Date.now()));
                 window.dispatchEvent(new Event('app:authenticated'));
                 navigate(
-                    res.data.role === 'APPLICANT'
+                    isApplicantRole(userRole)
                         ? '/apply'
                         : selectedPlan
                             ? `/dashboard/subscription?plan=${encodeURIComponent(selectedPlan.code)}`

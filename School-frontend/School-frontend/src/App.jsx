@@ -25,6 +25,7 @@ import AttendanceSummary from './components/AttendanceSummary';
 import SubjectManagement from './components/SubjectManagement';
 import LearningHub from './components/LearningHub';
 import API from './services/api';
+import { isApplicantRole, normalizeRole } from './services/auth';
 import SubscriptionPage, { SubscriptionGate } from './components/SubscriptionPage';
 import AppNotifications from './components/AppNotifications';
 import AdmissionsPage from './components/AdmissionsPage';
@@ -39,10 +40,10 @@ import {
 // --- PROTECTED ROUTE LOGIC ---
 const ProtectedRoute = ({ children, allowedRoles }) => {
     const isAuthenticated = sessionStorage.getItem('token') !== null;
-    const userRole = sessionStorage.getItem('userRole');
+    const userRole = normalizeRole(sessionStorage.getItem('userRole'));
 
     if (!isAuthenticated) return <Navigate to="/login" replace />;
-    if (userRole === 'APPLICANT') return <Navigate to="/apply" replace />;
+    if (isApplicantRole(userRole)) return <Navigate to="/apply" replace />;
     if (allowedRoles && !allowedRoles.includes(userRole)) return <Navigate to="/dashboard" replace />;
 
     return children ? children : <Outlet />;
@@ -247,7 +248,7 @@ function App() {
                 <Route
                     path="/apply"
                     element={
-                        sessionStorage.getItem('token') && sessionStorage.getItem('userRole') === 'APPLICANT'
+                        sessionStorage.getItem('token') && isApplicantRole(sessionStorage.getItem('userRole'))
                             ? <ApplicantPortal />
                             : <Navigate to="/admissions#account" replace />
                     }

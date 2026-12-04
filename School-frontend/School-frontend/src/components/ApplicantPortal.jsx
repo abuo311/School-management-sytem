@@ -194,9 +194,9 @@ const ApplicantPortal = () => {
                     </div>
                 )}
 
-                {loading ? (
+                {loading && paymentReference ? (
                     <div className="applicant-loading"><span className="spinner-border" role="status" /><span>Loading your application…</span></div>
-                ) : !isNewApplication && application?.status === 'ENROLLED' ? (
+                ) : !loading && !isNewApplication && application?.status === 'ENROLLED' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -206,7 +206,7 @@ const ApplicantPortal = () => {
                         <div className="application-status-badge">ENROLLED</div>
                         <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : !isNewApplication && application?.status === 'EXAM_PASSED' ? (
+                ) : !loading && !isNewApplication && application?.status === 'EXAM_PASSED' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -215,7 +215,7 @@ const ApplicantPortal = () => {
                         <div className="application-status-badge">AWAITING ENROLLMENT</div>
                         <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : !isNewApplication && application?.status === 'EXAM_FAILED' ? (
+                ) : !loading && !isNewApplication && application?.status === 'EXAM_FAILED' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><ShieldCheck size={26} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -224,7 +224,7 @@ const ApplicantPortal = () => {
                         <div className="application-status-badge">EXAM RESULT RECORDED</div>
                         <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : !isNewApplication && application && application.status !== 'PENDING_PAYMENT' ? (
+                ) : !loading && !isNewApplication && application && application.status !== 'PENDING_PAYMENT' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -234,7 +234,7 @@ const ApplicantPortal = () => {
                         <div className="application-status-badge">{application.status.replaceAll('_', ' ')}</div>
                         <button type="button" className="btn btn-outline-dark mt-3" onClick={() => setIsNewApplication(true)}>Apply for another ward</button>
                     </article>
-                ) : !isNewApplication && application ? (
+                ) : !loading && !isNewApplication && application ? (
                     <article className="application-status-card pending">
                         <div className="application-status-icon"><CreditCard size={26} /></div>
                         <span className="admissions-eyebrow">Application {application.applicationReference}</span>
@@ -248,6 +248,12 @@ const ApplicantPortal = () => {
                     </article>
                 ) : (
                     <>
+                    {loading && !paymentReference && (
+                        <div className="applicant-loading applicant-loading-inline" role="status">
+                            <span className="spinner-border spinner-border-sm" />
+                            <span>Checking saved applications. You can start the form below.</span>
+                        </div>
+                    )}
                     {application && <button type="button" className="btn btn-outline-secondary mb-3" onClick={() => setIsNewApplication(false)}>Back to this application</button>}
                     <form className="applicant-form-card admissions-form" onSubmit={submitApplication}>
                         <div className="applicant-form-section">
@@ -284,7 +290,7 @@ const ApplicantPortal = () => {
                         <label>Additional information <span className="text-muted">(optional)</span><textarea className="form-control" rows="3" value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} maxLength={1000} /></label>
 
                         <div className="applicant-payment-note"><ShieldCheck size={19} /><span>Application fee: <strong>{currentSchoolFee ? `${school.currency} ${currentSchoolFee}` : 'loading from school settings'}</strong>. The exact fee will be shown before Paystack checkout.</span></div>
-                        <button type="submit" className="btn btn-dark admissions-submit" disabled={busy}>
+                        <button type="submit" className="btn btn-dark admissions-submit" disabled={busy || loading}>
                             {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <>Save application and continue to payment <CreditCard size={17} className="ms-2" /></>}
                         </button>
                     </form>
