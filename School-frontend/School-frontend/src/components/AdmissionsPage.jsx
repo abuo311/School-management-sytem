@@ -106,11 +106,8 @@ const AdmissionsPage = () => {
                 </nav>
             </header>
 
-            <section className="admissions-hero" style={school?.admissionsBackgroundUrl ? {
-                backgroundImage: `url("${school.admissionsBackgroundUrl}")`,
-                backgroundPosition: 'center',
-                backgroundSize: 'cover'
-            } : undefined}>
+            <section className={`admissions-hero${school?.admissionsBackgroundUrl ? ' has-custom-background' : ''}`}
+                     style={school?.admissionsBackgroundUrl ? { backgroundImage: `url("${school.admissionsBackgroundUrl}")` } : undefined}>
                 <div className={`admissions-hero-copy${school?.admissionsBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow"><School size={15} /> Admissions information</span>
                     <h1>A confident start<br />to a brighter future.</h1>
@@ -134,11 +131,8 @@ const AdmissionsPage = () => {
                 </div>
             </section>
 
-            <section id="about" className="admissions-about admissions-section" style={school?.aboutBackgroundUrl ? {
-                backgroundImage: `url("${school.aboutBackgroundUrl}")`,
-                backgroundPosition: 'center',
-                backgroundSize: 'cover'
-            } : undefined}>
+            <section id="about" className={`admissions-about admissions-section${school?.aboutBackgroundUrl ? ' has-custom-background' : ''}`}
+                     style={school?.aboutBackgroundUrl ? { backgroundImage: `url("${school.aboutBackgroundUrl}")` } : undefined}>
                 <div className={`admissions-section-heading${school?.aboutBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Get to know us</span>
                     <h2>Everything starts with a good conversation.</h2>
@@ -219,11 +213,8 @@ const AdmissionsPage = () => {
                 </div>
             </section>
 
-            <section id="enquiry" className="admissions-enquiry admissions-section" style={school?.enquiryBackgroundUrl ? {
-                backgroundImage: `url("${school.enquiryBackgroundUrl}")`,
-                backgroundPosition: 'center',
-                backgroundSize: 'cover'
-            } : undefined}>
+            <section id="enquiry" className={`admissions-enquiry admissions-section${school?.enquiryBackgroundUrl ? ' has-custom-background' : ''}`}
+                     style={school?.enquiryBackgroundUrl ? { backgroundImage: `url("${school.enquiryBackgroundUrl}")` } : undefined}>
                 <div className={`admissions-section-heading${school?.enquiryBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Questions are welcome</span>
                     <h2>Send us an enquiry.</h2>

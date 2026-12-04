@@ -121,11 +121,14 @@ const ApplicantPortal = () => {
     const fee = Number(application?.applicationFee ?? school?.applicationFee ?? 200).toLocaleString('en-GH');
 
     return (
-        <main className="applicant-portal" style={school?.applicationBackgroundUrl ? {
-            backgroundImage: `url("${school.applicationBackgroundUrl}")`,
-            backgroundPosition: 'center',
-            backgroundSize: 'cover'
-        } : undefined}>
+        <main className="applicant-portal">
+            {school?.applicationBackgroundUrl && (
+                <div
+                    className="applicant-portal-background"
+                    style={{ backgroundImage: `url("${school.applicationBackgroundUrl}")` }}
+                    aria-hidden="true"
+                />
+            )}
             <header className="applicant-portal-header">
                 <Link to="/admissions" className="applicant-back"><ArrowLeft size={17} /> School information</Link>
                 <div className="applicant-identity">

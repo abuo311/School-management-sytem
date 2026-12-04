@@ -83,6 +83,14 @@
         linear-gradient(120deg, #f1f5ee 0%, #fbfaf6 64%);
 }
 
+.admissions-hero.has-custom-background,
+.admissions-about.has-custom-background,
+.admissions-enquiry.has-custom-background {
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
 .admissions-hero-copy.has-background-panel,
 .admissions-section-heading.has-background-panel,
 .admissions-enquiry-aside.has-background-panel,
@@ -269,6 +277,11 @@
 
 .admissions-levels {
     margin-top: 30px;
+    padding: 24px;
+    border: 1px solid #e9e9e1;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(20, 37, 30, .08);
 }
 
 .admissions-level-list {
@@ -463,10 +476,22 @@
 }
 
 .applicant-portal {
+    position: relative;
+    isolation: isolate;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     background: #f5f7f3;
+}
+
+.applicant-portal-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    pointer-events: none;
 }
 
 .applicant-portal-header {
@@ -637,6 +662,10 @@
         padding-bottom: 55px;
     }
 
+    .admissions-hero.has-custom-background {
+        background-position: center 35%;
+    }
+
     .admissions-hero-card {
         max-width: 560px;
     }
@@ -686,6 +715,14 @@
         padding-bottom: 47px;
     }
 
+    .admissions-hero.has-custom-background,
+    .admissions-about.has-custom-background,
+    .admissions-enquiry.has-custom-background,
+    .applicant-portal-background {
+        background-position: center center;
+        background-size: cover;
+    }
+
     .admissions-section {
         padding-top: 58px;
         padding-bottom: 58px;
@@ -697,6 +734,10 @@
 
     .admissions-info-card {
         min-height: unset;
+    }
+
+    .admissions-levels {
+        padding: 18px;
     }
 
     .admissions-form-row {
