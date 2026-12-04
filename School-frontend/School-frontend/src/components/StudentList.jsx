@@ -548,6 +548,33 @@ const StudentList = () => {
                     @page { size: A4 portrait; margin: 10mm; }
                     body * { visibility: hidden; }
                     .print-area, .print-area * { visibility: visible; }
+                    .dashboard-wrapper {
+                        display: block !important;
+                        width: auto !important;
+                        min-height: 0 !important;
+                        overflow: visible !important;
+                    }
+                    .sidebar, .top-navbar { display: none !important; }
+                    .main-content {
+                        display: block !important;
+                        width: auto !important;
+                        height: auto !important;
+                        min-height: 0 !important;
+                        overflow: visible !important;
+                    }
+                    .content-body {
+                        height: auto !important;
+                        min-height: 0 !important;
+                        overflow: visible !important;
+                        padding: 0 !important;
+                    }
+                    .content-body > .container-fluid {
+                        width: auto !important;
+                        min-height: 0 !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        overflow: visible !important;
+                    }
                     .print-area {
                         position: static; display: block !important; width: auto; padding: 0;
                     }
