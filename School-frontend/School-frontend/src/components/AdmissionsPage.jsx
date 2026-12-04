@@ -21,9 +21,25 @@ const AdmissionsPage = () => {
     const [enquiryBusy, setEnquiryBusy] = useState(false);
 
     useEffect(() => {
-        API.get('/admissions/school-info')
-            .then(response => setSchool(response.data))
-            .catch(() => setSchoolError('School information is temporarily unavailable. Please try again later.'));
+        let mounted = true;
+        const loadSchoolInfo = async () => {
+            try {
+                const response = await API.get('/admissions/school-info', { params: { _: Date.now() } });
+                if (mounted) {
+                    setSchool(response.data);
+                    setSchoolError('');
+                }
+            } catch {
+                if (mounted) setSchoolError('School information is temporarily unavailable. Please try again later.');
+            }
+        };
+
+        loadSchoolInfo();
+        window.addEventListener('focus', loadSchoolInfo);
+        return () => {
+            mounted = false;
+            window.removeEventListener('focus', loadSchoolInfo);
+        };
     }, []);
 
     const storeSession = (user) => {
@@ -41,9 +57,12 @@ const AdmissionsPage = () => {
         event.preventDefault();
         setAccountBusy(true);
         setAccountError('');
+        let accountCreated = false;
         try {
             if (accountMode === 'register') {
                 await API.post('/admissions/accounts', account);
+                accountCreated = true;
+                setAccountMode('login');
             }
             const response = await API.post('/auth/login', {
                 username: account.email.trim().toLowerCase(),
@@ -57,7 +76,12 @@ const AdmissionsPage = () => {
         } catch (error) {
             const applicantOnlyError = error.message === 'This portal is for applicant accounts. Use the staff sign-in page for school staff.';
             const connectionError = !error.response && (error.request || error.code === 'ERR_NETWORK');
-            setAccountError(applicantOnlyError
+            if (accountCreated || (accountMode === 'register' && error.response?.status === 409)) {
+                setAccountMode('login');
+            }
+            setAccountError(accountCreated
+                ? 'Your account was created, but we could not sign you in automatically. Sign in below with your email and password to continue.'
+                : applicantOnlyError
                 ? error.message
                 : connectionError
                     ? 'The admissions server could not be reached. Make sure the backend is running, then try again.'
@@ -88,6 +112,12 @@ const AdmissionsPage = () => {
 
     const schoolName = school?.schoolName || 'Our School';
     const schoolAddress = school?.address || 'Contact the school for directions and campus details.';
+    const formattedApplicationFee = school?.applicationFee == null
+        ? null
+        : Number(school.applicationFee).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const applicationFeeLabel = formattedApplicationFee
+        ? `GHS ${formattedApplicationFee}`
+        : schoolError ? 'temporarily unavailable' : 'loading';
 
     return (
         <main className="admissions-page">
@@ -175,16 +205,25 @@ const AdmissionsPage = () => {
                 <div className="admissions-account-intro">
                     <span className="admissions-eyebrow">Your next step</span>
                     <h2>Create your applicant account first.</h2>
-                    <p>Sign up with your email address, then complete the learner and guardian details. The application is submitted after the GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')} fee is confirmed by Paystack.</p>
+                    <p>Sign up with your email address, then complete the learner and guardian details. The application is submitted after the {applicationFeeLabel} application fee is confirmed by Paystack.</p>
                     <p className="text-muted">After successful sign-in, the applicant portal opens with the learner and parent/guardian form.</p>
-                    <div className="admissions-fee-tag"><ShieldCheck size={18} /> Secure payment · GHS {Number(school?.applicationFee || 200).toLocaleString('en-GH')}</div>
+                    <div className="admissions-fee-tag"><ShieldCheck size={18} /> Secure payment · {applicationFeeLabel}</div>
                 </div>
                 <div className="admissions-form-card">
-                    {sessionStorage.getItem('userRole') === 'APPLICANT' && sessionStorage.getItem('token') && (
-                        <Link to="/apply" className="btn btn-primary w-100 mb-3">
-                            Continue to your application <ArrowRight size={16} className="ms-2" />
-                        </Link>
-                    )}
+                    <button
+                        type="button"
+                        className="btn btn-primary w-100 mb-3"
+                        onClick={() => {
+                            if (sessionStorage.getItem('token') && sessionStorage.getItem('userRole') === 'APPLICANT') {
+                                navigate('/apply');
+                                return;
+                            }
+                            setAccountMode('login');
+                            setAccountError('Sign in to your applicant account to continue your application.');
+                        }}
+                    >
+                        Continue to your application <ArrowRight size={16} className="ms-2" />
+                    </button>
                     <div className="admissions-form-tabs" role="tablist" aria-label="Applicant account options">
                         <button type="button" className={accountMode === 'register' ? 'active' : ''} onClick={() => { setAccountMode('register'); setAccountError(''); }}>Create account</button>
                         <button type="button" className={accountMode === 'login' ? 'active' : ''} onClick={() => { setAccountMode('login'); setAccountError(''); }}>I already have an account</button>
