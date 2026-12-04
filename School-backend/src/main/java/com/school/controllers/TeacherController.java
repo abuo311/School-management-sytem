@@ -25,8 +25,6 @@ public class TeacherController {
 
     @PostMapping
     public ResponseEntity<Teacher> createTeacher(@RequestBody Teacher teacher) {
-        // We can just call saveTeacher.
-        // The service now handles checking for the User ID automatically.
         Teacher savedTeacher = teacherService.saveTeacher(teacher);
         return ResponseEntity.ok(savedTeacher);
     }
@@ -38,7 +36,9 @@ public class TeacherController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTeacher(@PathVariable Long id) {
-        teacherService.deleteTeacher(id);
+        if (!teacherService.deleteTeacher(id)) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.noContent().build();
     }
 }

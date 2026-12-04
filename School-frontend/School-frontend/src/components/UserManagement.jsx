@@ -190,7 +190,8 @@ const UserManagement = () => {
         if (!window.confirm("Permanently delete this system user?")) return;
         try {
             await API.delete(`/users/${id}`);
-            fetchUsers();
+            setUsers(current => current.filter(user => user.id !== id));
+            await fetchUsers();
         } catch (err) {
             alert(getApiErrorMessage(err, "Could not delete user."));
         }

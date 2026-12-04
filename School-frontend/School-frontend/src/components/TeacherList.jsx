@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import * as bootstrap from 'bootstrap';
 import API from '../services/api';
-import { UserPlus, Trash2, Search, Edit, User, Link, Camera } from 'lucide-react';
+import { UserPlus, Trash2, Search, Edit, User, Camera } from 'lucide-react';
 
 const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -30,10 +30,23 @@ const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
     reader.readAsDataURL(file);
 });
 
+const getApiErrorMessage = (error, fallback) => {
+    const responseData = error?.response?.data;
+    if (typeof responseData === 'string' && responseData.trim()) return responseData;
+
+    if (responseData && typeof responseData === 'object') {
+        const message = responseData.message || responseData.error || responseData.detail;
+        if (typeof message === 'string' && message.trim()) return message;
+    }
+
+    return typeof error?.message === 'string' && error.message.trim()
+        ? error.message
+        : fallback;
+};
+
 const TeacherList = () => {
     const [teachers, setTeachers] = useState([]);
     const [nonTeachingStaff, setNonTeachingStaff] = useState([]);
-    const [availableUsers, setAvailableUsers] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -51,8 +64,7 @@ const TeacherList = () => {
         lastName: '',
         email: '',
         specialization: '',
-        profilePhoto: '',
-        user: { id: '' }
+        profilePhoto: ''
     });
 
     const handlePhotoChange = async (event, updateForm) => {
@@ -86,16 +98,6 @@ const TeacherList = () => {
         }
     }, []);
 
-    const fetchUsers = useCallback(async () => {
-        try {
-            const res = await API.get('/users/unassigned');
-            const data = Array.isArray(res.data) ? res.data : [];
-            setAvailableUsers(data);
-        } catch (err) {
-            console.error("User Fetch Error:", err);
-        }
-    }, []);
-
     const fetchNonTeachingStaff = useCallback(async () => {
         setNonTeachingLoading(true);
         try {
@@ -110,13 +112,12 @@ const TeacherList = () => {
 
     useEffect(() => {
         fetchTeachers();
-        fetchUsers();
         fetchNonTeachingStaff();
         return () => {
             const backdrops = document.querySelectorAll('.modal-backdrop');
             backdrops.forEach(b => b.remove());
         };
-    }, [fetchTeachers, fetchUsers, fetchNonTeachingStaff]);
+    }, [fetchTeachers, fetchNonTeachingStaff]);
 
     const handleNonTeachingSubmit = async (event) => {
         event.preventDefault();
@@ -165,18 +166,11 @@ const TeacherList = () => {
                 lastName: teacher.lastName || '',
                 email: teacher.email || '',
                 specialization: teacher.specialization || '',
-                profilePhoto: teacher.profilePhoto || '',
-                user: { id: teacher.user?.id || '' }
+                profilePhoto: teacher.profilePhoto || ''
             });
-
-            // Ensure the currently linked user is in the dropdown options
-            if (teacher.user && !availableUsers.find(u => u.id === teacher.user.id)) {
-                setAvailableUsers(prev => [teacher.user, ...prev]);
-            }
         } else {
             setIsEditing(false);
-            setFormData({ id: null, firstName: '', lastName: '', email: '', specialization: '', profilePhoto: '', user: { id: '' } });
-            fetchUsers();
+            setFormData({ id: null, firstName: '', lastName: '', email: '', specialization: '', profilePhoto: '' });
         }
         const modalElement = document.getElementById('teacherModal');
         const modal = new bootstrap.Modal(modalElement);
@@ -185,11 +179,6 @@ const TeacherList = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
-        if (!formData.user.id) {
-            alert("Please link this teacher to a user account.");
-            return;
-        }
 
         try {
             if (isEditing) {
@@ -204,7 +193,6 @@ const TeacherList = () => {
             if (modalInstance) modalInstance.hide();
 
             await fetchTeachers();
-            await fetchUsers();
         } catch (err) {
             console.error("Submit error:", err);
             const msg = err.response?.data?.message || err.response?.data || "Failed to save record.";
@@ -216,10 +204,11 @@ const TeacherList = () => {
         if (window.confirm("Permanently delete this staff record?")) {
             try {
                 await API.delete(`/teachers/${id}`);
-                fetchTeachers();
-                fetchUsers();
+                setTeachers(current => current.filter(teacher => teacher.id !== id));
+                await fetchTeachers();
             } catch (err) {
                 console.error("Delete error:", err);
+                alert(getApiErrorMessage(err, "Could not delete staff record."));
             }
         }
     };
@@ -235,7 +224,7 @@ const TeacherList = () => {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h3 className="fw-bold mb-0" style={{ color: blackColor }}>Staff & Teachers</h3>
-                    <p className="text-muted small">Manage teaching and non-teaching staff, profile photos, and system links</p>
+                    <p className="text-muted small">Manage teaching and non-teaching staff, profile photos, and contact details</p>
                 </div>
                 <div className="d-flex gap-2">
                     <div className="input-group d-none d-md-flex" style={{ maxWidth: '250px' }}>
@@ -432,24 +421,6 @@ const TeacherList = () => {
                                 <div className="col-12">
                                     <label className="small fw-bold mb-1">Specialization</label>
                                     <input type="text" className="form-control bg-light border-0 shadow-none" value={formData.specialization} onChange={e => setFormData({...formData, specialization: e.target.value})} required />
-                                </div>
-                                <div className="col-12 mt-3">
-                                    <label className="small fw-bold mb-1 text-primary d-flex align-items-center gap-1">
-                                        <Link size={14}/> Connect to System User
-                                    </label>
-                                    <select 
-                                        className="form-select bg-light border-0 shadow-none" 
-                                        value={formData.user.id} 
-                                        onChange={e => setFormData({...formData, user: { id: e.target.value }})}
-                                        required
-                                    >
-                                        <option value="">-- Choose Account --</option>
-                                        {availableUsers.map(user => (
-                                            <option key={user.id} value={user.id}>
-                                                {user.username} ({user.role})
-                                            </option>
-                                        ))}
-                                    </select>
                                 </div>
                             </div>
                         </div>

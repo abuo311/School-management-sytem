@@ -1,7 +1,9 @@
 package com.school.controllers;
 
 import com.school.entities.Role;
+import com.school.entities.Teacher;
 import com.school.entities.User;
+import com.school.repositories.TeacherRepository;
 import com.school.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -10,8 +12,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -22,8 +26,10 @@ class UserControllerTest {
     @Test
     void returnsConflictWhenUserIsReferencedBySchoolRecords() {
         UserRepository userRepository = mock(UserRepository.class);
+        TeacherRepository teacherRepository = mock(TeacherRepository.class);
         UserController controller = new UserController();
         ReflectionTestUtils.setField(controller, "userRepository", userRepository);
+        ReflectionTestUtils.setField(controller, "teacherRepository", teacherRepository);
 
         User administrator = new User();
         administrator.setUsername("admin");
@@ -35,6 +41,7 @@ class UserControllerTest {
         when(currentUser.getUsername()).thenReturn("admin");
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(administrator));
         when(userRepository.findById(12L)).thenReturn(Optional.of(staff));
+        when(teacherRepository.findByUser_IdIn(List.of(12L))).thenReturn(List.of());
         doThrow(new DataIntegrityViolationException("foreign key constraint"))
                 .when(userRepository).flush();
 
@@ -44,6 +51,38 @@ class UserControllerTest {
         assertEquals(
                 "This user account is linked to existing school records. Reassign or remove those records before deleting the account.",
                 response.getBody());
+        verify(userRepository).delete(staff);
+        verify(userRepository).flush();
+    }
+
+    @Test
+    void unlinksTeacherProfileBeforeDeletingItsUserAccount() {
+        UserRepository userRepository = mock(UserRepository.class);
+        TeacherRepository teacherRepository = mock(TeacherRepository.class);
+        UserController controller = new UserController();
+        ReflectionTestUtils.setField(controller, "userRepository", userRepository);
+        ReflectionTestUtils.setField(controller, "teacherRepository", teacherRepository);
+
+        User administrator = new User();
+        administrator.setUsername("admin");
+        administrator.setRole(Role.SUPER_ADMIN);
+        User staff = new User();
+        staff.setId(12L);
+        staff.setRole(Role.TEACHER);
+        Teacher teacher = new Teacher();
+        teacher.setUser(staff);
+
+        UserDetails currentUser = mock(UserDetails.class);
+        when(currentUser.getUsername()).thenReturn("admin");
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(administrator));
+        when(userRepository.findById(12L)).thenReturn(Optional.of(staff));
+        when(teacherRepository.findByUser_IdIn(List.of(12L))).thenReturn(List.of(teacher));
+
+        var response = controller.deleteUser(12L, currentUser);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(teacher.getUser());
+        verify(teacherRepository).saveAllAndFlush(List.of(teacher));
         verify(userRepository).delete(staff);
         verify(userRepository).flush();
     }

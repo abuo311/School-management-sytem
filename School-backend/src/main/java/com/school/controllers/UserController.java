@@ -2,6 +2,8 @@ package com.school.controllers;
 
 import com.school.entities.User;
 import com.school.entities.Role;
+import com.school.entities.Teacher;
+import com.school.repositories.TeacherRepository;
 import com.school.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,9 @@ public class UserController {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private TeacherRepository teacherRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -170,6 +175,12 @@ public class UserController {
                         .body("Applicant accounts must be managed through the admissions portal.");
             }
             try {
+                List<Teacher> teacherProfiles = teacherRepository.findByUser_IdIn(List.of(user.getId()));
+                teacherProfiles.forEach(teacher -> teacher.setUser(null));
+                if (!teacherProfiles.isEmpty()) {
+                    teacherRepository.saveAllAndFlush(teacherProfiles);
+                }
+                user.setTeacher(null);
                 userRepository.delete(user);
                 userRepository.flush();
                 return ResponseEntity.ok("User deleted successfully!");
