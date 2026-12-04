@@ -1,8 +1,19 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import API from '../services/api';
 import {
     UserPlus, Trash2, Key, X, CheckCircle, Lock, ShieldAlert, ShieldCheck, Clock, Camera, User, Edit
 } from 'lucide-react';
+
+const accountCategories = [
+    { id: 'all', label: 'All staff & student accounts' },
+    { id: 'administrators', label: 'Administrators', roles: ['ADMIN', 'SUPER_ADMIN'] },
+    { id: 'leadership', label: 'Directors & managers', roles: ['DIRECTOR', 'MANAGER'] },
+    { id: 'teachers', label: 'Teachers', roles: ['TEACHER'] },
+    { id: 'bursars', label: 'Bursars / finance', roles: ['BURSAR'] },
+    { id: 'students', label: 'Students', roles: ['STUDENT'] },
+    { id: 'applicants', label: 'Applicants' }
+];
 
 const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -33,6 +44,7 @@ const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
 
 const UserManagement = () => {
     const [users, setUsers] = useState([]);
+    const [selectedCategory, setSelectedCategory] = useState('all');
     const [newUser, setNewUser] = useState({ username: '', password: '', fullName: '', role: 'TEACHER', profilePhoto: '' });
     const [loading, setLoading] = useState(false);
     const [photoProcessing, setPhotoProcessing] = useState(false);
@@ -176,6 +188,17 @@ const UserManagement = () => {
         return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
 
+    const selectedCategoryInfo = accountCategories.find(category => category.id === selectedCategory);
+    const visibleUsers = selectedCategory === 'all'
+        ? users
+        : users.filter(user => selectedCategoryInfo?.roles?.includes(user.role));
+    const usesDedicatedAccountManagement = ['students', 'applicants'].includes(selectedCategory);
+    const getCategoryCount = category => category.id === 'applicants'
+        ? null
+        : category.id === 'all'
+            ? users.length
+            : users.filter(user => category.roles.includes(user.role)).length;
+
     return (
         <div className="container-fluid py-4 bg-light min-vh-100">
             <style>{`
@@ -266,17 +289,38 @@ const UserManagement = () => {
             )}
 
             <header className="mb-4 text-start">
-                <h3 className="fw-bold mb-1" style={{ color: blackColor }}>User Access Control</h3>
-                <p className="text-muted small">Manage system permissions and account security</p>
+                <h3 className="fw-bold mb-1" style={{ color: blackColor }}>Account Management</h3>
+                <p className="text-muted small">Choose a category to keep staff, student, and applicant accounts organized.</p>
             </header>
 
+            <div className="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Account categories">
+                {accountCategories.map(category => {
+                    const count = getCategoryCount(category);
+                    return (
+                        <button
+                            key={category.id}
+                            type="button"
+                            aria-pressed={selectedCategory === category.id}
+                            className={`btn btn-sm ${selectedCategory === category.id ? 'btn-dark' : 'btn-outline-secondary'}`}
+                            onClick={() => setSelectedCategory(category.id)}
+                        >
+                            {category.label}
+                            {count !== null && <span className="badge text-bg-light ms-2">{count}</span>}
+                            {category.id === 'applicants' && <span className="badge text-bg-light ms-2">Separate</span>}
+                        </button>
+                    );
+                })}
+            </div>
+
             <div className="row g-4">
+                {!usesDedicatedAccountManagement && (
                 <div className="col-md-4 text-start">
                     <div className="card border-0 shadow-sm rounded-4 bg-white mb-4 border-top border-5" style={{ borderColor: goldColor }}>
                         <div className="card-body p-4">
                             <h5 className="fw-bold mb-4 d-flex align-items-center gap-2" style={{ color: blackColor }}>
-                                <UserPlus size={20} style={{ color: goldColor }}/> Register New User
+                                <UserPlus size={20} style={{ color: goldColor }}/> Create Staff Account
                             </h5>
+                            <p className="text-muted small">Student and applicant accounts are created through their dedicated sections.</p>
                             <form onSubmit={handleCreate}>
                                 <div className="mb-3">
                                     <label className="small fw-bold text-muted d-block">PROFILE PICTURE (OPTIONAL)</label>
@@ -329,9 +373,29 @@ const UserManagement = () => {
                         </div>
                     </div>
                 </div>
+                )}
 
-                <div className="col-md-8">
-                    <div className="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div className={usesDedicatedAccountManagement ? 'col-12' : 'col-md-8'}>
+                    {selectedCategory === 'applicants' && (
+                        <div className="card border-0 shadow-sm rounded-4 bg-white p-4 text-start">
+                            <h5 className="fw-bold mb-2">Applicant accounts are managed separately</h5>
+                            <p className="text-muted mb-3">
+                                Applicant sign-ins and applications stay in the admissions area, separate from staff and student accounts.
+                            </p>
+                            <div>
+                                <Link to="/dashboard/admissions" className="btn btn-dark">
+                                    Open admissions management
+                                </Link>
+                            </div>
+                        </div>
+                    )}
+                    {selectedCategory === 'students' && (
+                        <div className="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span>Student sign-in accounts are linked to learner records. Create new student accounts in the Learning Hub.</span>
+                            <Link to="/dashboard/learning" className="btn btn-sm btn-outline-primary">Open Learning Hub</Link>
+                        </div>
+                    )}
+                    <div className="card border-0 shadow-sm rounded-4 bg-white overflow-hidden" hidden={selectedCategory === 'applicants'}>
                         <div className="table-responsive">
                             <table className="table align-middle mb-0">
                                 <thead style={{ backgroundColor: blackColor, color: goldColor }}>
@@ -344,7 +408,13 @@ const UserManagement = () => {
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {users.map(u => (
+                                {visibleUsers.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="5" className="text-center text-muted py-5">
+                                            No accounts in this category yet.
+                                        </td>
+                                    </tr>
+                                ) : visibleUsers.map(u => (
                                     <tr key={u.id} className="border-bottom">
                                         <td className="ps-4 text-start">
                                             <div className="d-flex align-items-center gap-2">
@@ -364,7 +434,6 @@ const UserManagement = () => {
                                             </div>
                                         </td>
                                         <td className="text-start">
-                                            {/* Logic: Only non-admins can be toggled */}
                                             <div
                                                 className={`status-switch d-inline-flex ${['SUPER_ADMIN', 'ADMIN'].includes(u.role) ? 'status-disabled' : 'status-active'}`}
                                                 onClick={() => toggleUserStatus(u)}
