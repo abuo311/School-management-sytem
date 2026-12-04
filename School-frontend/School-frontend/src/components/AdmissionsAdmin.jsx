@@ -9,6 +9,7 @@ const AdmissionsAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
+    const [examScores, setExamScores] = useState({});
 
     const loadSubmissions = async () => {
         setLoading(true);
@@ -39,6 +40,52 @@ const AdmissionsAdmin = () => {
             setApplications(items => items.map(item => item.id === id ? response.data : item));
         } catch (requestError) {
             setError(requestError.response?.data?.message || 'Application status could not be updated.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const recordExamScore = async (id) => {
+        const score = Number(examScores[id]);
+        if (!Number.isFinite(score) || score < 0 || score > 100) {
+            setError('Enter an entrance exam score from 0 to 100.');
+            return;
+        }
+        setUpdatingId(id);
+        setError('');
+        try {
+            const response = await API.post(`/admissions/admin/applications/${id}/entrance-exam`, {
+                score
+            });
+            setApplications(items => items.map(item => item.id === id ? response.data : item));
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Entrance exam score could not be saved.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const confirmEnrollment = async (id) => {
+        setUpdatingId(id);
+        setError('');
+        try {
+            const response = await API.post(`/admissions/admin/applications/${id}/enroll`);
+            setApplications(items => items.map(item => item.id === id ? response.data : item));
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'The learner could not be enrolled.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const retryNotifications = async (id) => {
+        setUpdatingId(id);
+        setError('');
+        try {
+            const response = await API.post(`/admissions/admin/applications/${id}/enrollment-notifications`);
+            setApplications(items => items.map(item => item.id === id ? response.data : item));
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Enrollment notifications could not be retried.');
         } finally {
             setUpdatingId(null);
         }
@@ -86,7 +133,7 @@ const AdmissionsAdmin = () => {
                                             <p className="text-muted small mb-0">{application.classApplyingFor} · Born {formatDate(application.dateOfBirth)} · Applied {formatDate(application.createdAt)}</p>
                                         </div>
                                         <div className="text-md-end">
-                                            <span className={`badge ${application.status === 'SUBMITTED' || application.status === 'ACCEPTED' ? 'text-bg-success' : application.status === 'PENDING_PAYMENT' ? 'text-bg-warning' : 'text-bg-secondary'}`}>
+                                            <span className={`badge ${['SUBMITTED', 'EXAM_PASSED', 'ENROLLED'].includes(application.status) ? 'text-bg-success' : application.status === 'PENDING_PAYMENT' ? 'text-bg-warning' : application.status === 'EXAM_FAILED' || application.status === 'DECLINED' ? 'text-bg-danger' : 'text-bg-secondary'}`}>
                                                 {application.status.replaceAll('_', ' ')}
                                             </span>
                                             <div className="small text-muted mt-2">{application.currency} {Number(application.applicationFee).toLocaleString()} {application.paidAt ? `· Paid ${formatDate(application.paidAt)}` : ''}</div>
@@ -100,16 +147,62 @@ const AdmissionsAdmin = () => {
                                         <div className="col-md-6"><span className="text-muted d-block">Previous school</span>{application.previousSchool || 'Not provided'}</div>
                                         {application.notes && <div className="col-12"><span className="text-muted d-block">Additional information</span>{application.notes}</div>}
                                     </div>
-                                    {application.status !== 'PENDING_PAYMENT' && (
+                                    {['SUBMITTED', 'REVIEWED'].includes(application.status) && (
                                         <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
                                             <span className="small text-muted me-1">Review status</span>
                                             <select className="form-select form-select-sm" style={{ maxWidth: 180 }} value={application.status} disabled={updatingId === application.id} onChange={event => updateStatus(application.id, event.target.value)}>
                                                 <option value="SUBMITTED" disabled>Submitted</option>
                                                 <option value="REVIEWED">Reviewed</option>
-                                                <option value="ACCEPTED">Accepted</option>
                                                 <option value="DECLINED">Declined</option>
                                             </select>
                                             {updatingId === application.id && <span className="spinner-border spinner-border-sm" role="status" />}
+                                        </div>
+                                    )}
+                                    {['SUBMITTED', 'REVIEWED'].includes(application.status) && (
+                                        <div className="d-flex flex-wrap align-items-end gap-2 mt-3">
+                                            <label className="small">Entrance exam score (%)
+                                                <input
+                                                    className="form-control form-control-sm mt-1"
+                                                    type="number"
+                                                    min="0"
+                                                    max="100"
+                                                    step="0.01"
+                                                    value={examScores[application.id] ?? ''}
+                                                    onChange={event => setExamScores(scores => ({ ...scores, [application.id]: event.target.value }))}
+                                                    disabled={updatingId === application.id}
+                                                />
+                                            </label>
+                                            <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => recordExamScore(application.id)} disabled={updatingId === application.id || examScores[application.id] === undefined || examScores[application.id] === ''}>
+                                                Record score (pass mark: 50%)
+                                            </button>
+                                        </div>
+                                    )}
+                                    {['EXAM_PASSED', 'EXAM_FAILED'].includes(application.status) && (
+                                        <div className="mt-3">
+                                            <p className="small mb-2">
+                                                Entrance exam: <strong>{application.entranceExamScore}%</strong>
+                                                {' · '}{application.status === 'EXAM_PASSED' ? 'Passed (50% or above)' : 'Did not meet the 50% pass mark'}
+                                            </p>
+                                            {application.status === 'EXAM_PASSED' && (
+                                                <button className="btn btn-sm btn-success" type="button" onClick={() => confirmEnrollment(application.id)} disabled={updatingId === application.id}>
+                                                    Confirm enrollment
+                                                </button>
+                                            )}
+                                            {updatingId === application.id && <span className="spinner-border spinner-border-sm ms-2" role="status" />}
+                                        </div>
+                                    )}
+                                    {application.status === 'ENROLLED' && (
+                                        <div className="mt-3">
+                                            <p className="small mb-2">Enrolled · admission number <strong>{application.studentAdmissionNumber}</strong></p>
+                                            <p className="small text-muted mb-2">
+                                                Email: {application.emailNotificationStatus} · SMS: {application.smsNotificationStatus}
+                                            </p>
+                                            {(application.emailNotificationStatus !== 'SENT' || application.smsNotificationStatus !== 'SENT') && (
+                                                <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => retryNotifications(application.id)} disabled={updatingId === application.id}>
+                                                    Retry failed notifications
+                                                </button>
+                                            )}
+                                            {updatingId === application.id && <span className="spinner-border spinner-border-sm ms-2" role="status" />}
                                         </div>
                                     )}
                                 </article>

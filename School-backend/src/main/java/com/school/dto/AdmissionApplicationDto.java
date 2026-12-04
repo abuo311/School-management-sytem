@@ -21,5 +21,9 @@ public record AdmissionApplicationDto(
         String paymentReference,
         String status,
         LocalDateTime createdAt,
-        LocalDateTime paidAt) {
+        LocalDateTime paidAt,
+        BigDecimal entranceExamScore,
+        String studentAdmissionNumber,
+        String emailNotificationStatus,
+        String smsNotificationStatus) {
 }

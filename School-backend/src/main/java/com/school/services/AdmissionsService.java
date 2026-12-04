@@ -12,7 +12,9 @@ import com.school.entities.AdmissionApplication;
 import com.school.entities.AdmissionEnquiry;
 import com.school.entities.AdmissionPayment;
 import com.school.entities.Role;
+import com.school.entities.SchoolClass;
 import com.school.entities.SchoolSettings;
+import com.school.entities.Student;
 import com.school.repositories.AdmissionApplicationRepository;
 import com.school.repositories.AdmissionEnquiryRepository;
 import com.school.repositories.AdmissionPaymentRepository;
@@ -21,9 +23,11 @@ import com.school.repositories.SettingsRepository;
 import com.school.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,6 +40,8 @@ import java.util.UUID;
 
 @Service
 public class AdmissionsService {
+    private static final BigDecimal ENTRANCE_EXAM_PASS_MARK = new BigDecimal("50.00");
+
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
     private final AdmissionApplicationRepository applicationRepository;
@@ -44,6 +50,9 @@ public class AdmissionsService {
     private final ClassRepository classRepository;
     private final SettingsRepository settingsRepository;
     private final UserRepository userRepository;
+    private final StudentService studentService;
+    private final EmailService emailService;
+    private final SmsService smsService;
     private final BigDecimal applicationFee;
     private final String currency;
     private final String secretKey;
@@ -58,6 +67,9 @@ public class AdmissionsService {
             ClassRepository classRepository,
             SettingsRepository settingsRepository,
             UserRepository userRepository,
+            StudentService studentService,
+            EmailService emailService,
+            SmsService smsService,
             @Value("${admissions.application-fee:200.00}") BigDecimal applicationFee,
             @Value("${paystack.currency:GHS}") String currency,
             @Value("${paystack.secret-key:}") String secretKey,
@@ -70,6 +82,9 @@ public class AdmissionsService {
         this.classRepository = classRepository;
         this.settingsRepository = settingsRepository;
         this.userRepository = userRepository;
+        this.studentService = studentService;
+        this.emailService = emailService;
+        this.smsService = smsService;
         if (applicationFee == null || applicationFee.signum() <= 0) {
             throw new IllegalArgumentException("The admissions application fee must be greater than zero.");
         }
@@ -245,7 +260,10 @@ public class AdmissionsService {
                 .retrieve()
                 .body(JsonNode.class);
         JsonNode data = response == null ? null : response.path("data");
-        String providerStatus = data == null ? "" : data.path("status").asText();
+        if (data == null) {
+            return false;
+        }
+        String providerStatus = data.path("status").asText();
         if (!"success".equalsIgnoreCase(providerStatus)) {
             if ("failed".equalsIgnoreCase(providerStatus) || "abandoned".equalsIgnoreCase(providerStatus)) {
                 markPaymentFailed(reference, application.getId(), "FAILED");
@@ -313,15 +331,115 @@ public class AdmissionsService {
     @Transactional
     public AdmissionApplicationDto updateApplicationStatus(Long id, String requestedStatus) {
         String status = requestedStatus.trim().toUpperCase(Locale.ROOT);
-        if (!List.of("REVIEWED", "ACCEPTED", "DECLINED").contains(status)) {
-            throw new IllegalArgumentException("Choose REVIEWED, ACCEPTED, or DECLINED.");
+        if (!List.of("REVIEWED", "DECLINED").contains(status)) {
+            throw new IllegalArgumentException("Choose REVIEWED or DECLINED. Entrance exam results determine eligibility.");
         }
-        AdmissionApplication application = applicationRepository.findById(id)
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
-        if (!List.of("SUBMITTED", "REVIEWED", "ACCEPTED", "DECLINED").contains(application.getStatus())) {
-            throw new IllegalArgumentException("Only paid applications can be reviewed.");
+        List<String> reviewableStatuses = List.of("SUBMITTED", "REVIEWED");
+        List<String> declineableStatuses = List.of("SUBMITTED", "REVIEWED", "EXAM_PASSED", "EXAM_FAILED");
+        if ("REVIEWED".equals(status) && !reviewableStatuses.contains(application.getStatus())) {
+            throw new IllegalArgumentException("Only submitted applications can be marked reviewed.");
+        }
+        if ("DECLINED".equals(status) && !declineableStatuses.contains(application.getStatus())) {
+            throw new IllegalArgumentException("This application cannot be declined in its current status.");
         }
         application.setStatus(status);
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional
+    public AdmissionApplicationDto recordEntranceExamScore(Long id, BigDecimal score) {
+        if (score == null || score.compareTo(BigDecimal.ZERO) < 0 || score.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("Entrance exam score must be between 0 and 100.");
+        }
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if (!List.of("SUBMITTED", "REVIEWED").contains(application.getStatus())) {
+            throw new IllegalArgumentException("Only submitted applications can receive an entrance exam score.");
+        }
+
+        BigDecimal normalizedScore;
+        try {
+            normalizedScore = score.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("Entrance exam score must use no more than two decimal places.", exception);
+        }
+        application.setEntranceExamScore(normalizedScore);
+        application.setStatus(normalizedScore.compareTo(ENTRANCE_EXAM_PASS_MARK) >= 0
+                ? "EXAM_PASSED"
+                : "EXAM_FAILED");
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional
+    public AdmissionApplicationDto confirmEnrollment(Long id) {
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if ("ENROLLED".equals(application.getStatus())) {
+            return toDto(application);
+        }
+        if (!"EXAM_PASSED".equals(application.getStatus())) {
+            throw new IllegalArgumentException("Only applicants who passed the entrance exam can be enrolled.");
+        }
+
+        String[] nameParts = application.getStudentName().trim().split("\\s+", 2);
+        Student student = new Student();
+        student.setFirstName(nameParts[0]);
+        student.setLastName(nameParts.length > 1 ? nameParts[1] : "");
+        student.setDateOfBirth(application.getDateOfBirth());
+        student.setParentName(application.getGuardianName());
+        student.setParentEmail(application.getApplicant().getUsername());
+        student.setParentContact(application.getGuardianPhone());
+
+        SchoolClass schoolClass = classRepository.findByClassNameIgnoreCase(application.getClassApplyingFor())
+                .orElse(null);
+        student.setClassName(schoolClass == null ? application.getClassApplyingFor() : schoolClass.getClassName());
+        student.setGradeLevel(schoolClass == null || schoolClass.getGradeName() == null
+                ? student.getClassName()
+                : schoolClass.getGradeName());
+
+        Student enrolledStudent = studentService.saveStudent(student);
+        application.setEnrolledStudent(enrolledStudent);
+        application.setStatus("ENROLLED");
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional
+    public AdmissionApplicationDto sendEnrollmentNotifications(Long id) {
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if (!"ENROLLED".equals(application.getStatus()) || application.getEnrolledStudent() == null) {
+            throw new IllegalArgumentException("Enrollment notifications can only be sent after enrollment.");
+        }
+
+        String studentName = application.getStudentName();
+        String admissionNumber = application.getEnrolledStudent().getAdmissionNumber();
+        if (!"SENT".equals(application.getEmailNotificationStatus())) {
+            try {
+                emailService.sendSimpleEmail(
+                        application.getApplicant().getUsername(),
+                        "Enrollment confirmed",
+                        "<p>Dear " + escapeHtml(application.getGuardianName()) + ",</p>"
+                                + "<p>Congratulations! " + escapeHtml(studentName)
+                                + " has been enrolled in " + escapeHtml(application.getClassApplyingFor()) + ".</p>"
+                                + "<p>Admission number: <strong>" + escapeHtml(admissionNumber) + "</strong></p>");
+                application.setEmailNotificationStatus("SENT");
+            } catch (IllegalStateException | MailException exception) {
+                application.setEmailNotificationStatus("FAILED");
+            }
+        }
+        if (!"SENT".equals(application.getSmsNotificationStatus())) {
+            try {
+                smsService.sendSms(
+                        application.getGuardianPhone(),
+                        "Congratulations! " + studentName + " has been enrolled in "
+                                + application.getClassApplyingFor() + ". Admission number: " + admissionNumber + ".");
+                application.setSmsNotificationStatus("SENT");
+            } catch (IllegalArgumentException | IllegalStateException | RestClientException exception) {
+                application.setSmsNotificationStatus("FAILED");
+            }
+        }
         return toDto(applicationRepository.save(application));
     }
 
@@ -384,7 +502,13 @@ public class AdmissionsService {
                 application.getPaymentReference(),
                 application.getStatus(),
                 application.getCreatedAt(),
-                application.getPaidAt());
+                application.getPaidAt(),
+                application.getEntranceExamScore(),
+                application.getEnrolledStudent() == null
+                        ? null
+                        : application.getEnrolledStudent().getAdmissionNumber(),
+                notificationStatus(application.getEmailNotificationStatus()),
+                notificationStatus(application.getSmsNotificationStatus()));
     }
 
     private AdmissionEnquiryDto toDto(AdmissionEnquiry enquiry) {
@@ -397,5 +521,17 @@ public class AdmissionsService {
                 enquiry.getMessage(),
                 enquiry.getStatus(),
                 enquiry.getCreatedAt());
+    }
+
+    private static String notificationStatus(String status) {
+        return status == null ? "NOT_SENT" : status;
+    }
+
+    private static String escapeHtml(String value) {
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 }

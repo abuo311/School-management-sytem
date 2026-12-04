@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,6 +32,10 @@ public class AdmissionApplication {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "applicant_id", nullable = false)
     private User applicant;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "enrolled_student_id", unique = true)
+    private Student enrolledStudent;
 
     @Column(nullable = false, length = 120)
     private String studentName;
@@ -70,6 +75,15 @@ public class AdmissionApplication {
 
     @Column(nullable = false, length = 30)
     private String status;
+
+    @Column(precision = 5, scale = 2)
+    private BigDecimal entranceExamScore;
+
+    @Column(length = 20)
+    private String emailNotificationStatus = "NOT_SENT";
+
+    @Column(length = 20)
+    private String smsNotificationStatus = "NOT_SENT";
 
     @Column(nullable = false)
     private LocalDateTime createdAt;

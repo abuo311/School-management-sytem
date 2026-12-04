@@ -125,6 +125,31 @@ const ApplicantPortal = () => {
 
                 {loading ? (
                     <div className="applicant-loading"><span className="spinner-border" role="status" /><span>Loading your application…</span></div>
+                ) : application?.status === 'ENROLLED' ? (
+                    <article className="application-status-card">
+                        <div className="application-status-icon"><CheckCircle2 size={28} /></div>
+                        <span className="admissions-eyebrow">Application {application.applicationReference}</span>
+                        <h2>{application.studentName} is enrolled.</h2>
+                        <p><strong>Admission number:</strong> {application.studentAdmissionNumber}</p>
+                        <p className="text-muted">Enrollment is confirmed. The school team will contact the parent or guardian if a notification could not be delivered.</p>
+                        <div className="application-status-badge">ENROLLED</div>
+                    </article>
+                ) : application?.status === 'EXAM_PASSED' ? (
+                    <article className="application-status-card">
+                        <div className="application-status-icon"><CheckCircle2 size={28} /></div>
+                        <span className="admissions-eyebrow">Application {application.applicationReference}</span>
+                        <h2>{application.studentName} passed the entrance exam.</h2>
+                        <p className="text-muted">The school team will confirm enrollment and send a notification to the parent or guardian.</p>
+                        <div className="application-status-badge">AWAITING ENROLLMENT</div>
+                    </article>
+                ) : application?.status === 'EXAM_FAILED' ? (
+                    <article className="application-status-card">
+                        <div className="application-status-icon"><ShieldCheck size={26} /></div>
+                        <span className="admissions-eyebrow">Application {application.applicationReference}</span>
+                        <h2>Entrance exam result recorded.</h2>
+                        <p className="text-muted">The school team will contact you about the next steps for {application.studentName}.</p>
+                        <div className="application-status-badge">EXAM RESULT RECORDED</div>
+                    </article>
                 ) : application && application.status !== 'PENDING_PAYMENT' ? (
                     <article className="application-status-card">
                         <div className="application-status-icon"><CheckCircle2 size={28} /></div>

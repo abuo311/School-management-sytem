@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.school.entities.AdmissionApplication;
 import com.school.entities.AdmissionPayment;
 import com.school.entities.Role;
+import com.school.entities.Student;
 import com.school.entities.User;
 import com.school.repositories.AdmissionApplicationRepository;
 import com.school.repositories.AdmissionEnquiryRepository;
@@ -18,6 +19,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
@@ -43,6 +46,9 @@ class AdmissionsServiceTest {
     private final ClassRepository classRepository = mock(ClassRepository.class);
     private final SettingsRepository settingsRepository = mock(SettingsRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
+    private final StudentService studentService = mock(StudentService.class);
+    private final EmailService emailService = mock(EmailService.class);
+    private final SmsService smsService = mock(SmsService.class);
     private MockRestServiceServer paystack;
     private AdmissionsService service;
 
@@ -59,6 +65,9 @@ class AdmissionsServiceTest {
                 classRepository,
                 settingsRepository,
                 userRepository,
+                studentService,
+                emailService,
+                smsService,
                 new BigDecimal("200.00"),
                 "GHS",
                 "test-secret",
@@ -193,10 +202,112 @@ class AdmissionsServiceTest {
                 classRepository,
                 settingsRepository,
                 userRepository,
+                studentService,
+                emailService,
+                smsService,
                 new BigDecimal("200.001"),
                 "GHS",
                 "test-secret",
                 "https://school.test/apply"));
+    }
+
+    @Test
+    void recordsEntranceExamScoreAndPassesAtFiftyPercent() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("REVIEWED");
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+
+        var result = service.recordEntranceExamScore(7L, new BigDecimal("50"));
+
+        assertEquals("EXAM_PASSED", result.status());
+        assertEquals(new BigDecimal("50.00"), result.entranceExamScore());
+    }
+
+    @Test
+    void marksScoresBelowFiftyPercentAsFailed() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("REVIEWED");
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+
+        var result = service.recordEntranceExamScore(7L, new BigDecimal("49.99"));
+
+        assertEquals("EXAM_FAILED", result.status());
+        assertEquals(new BigDecimal("49.99"), result.entranceExamScore());
+    }
+
+    @Test
+    void rejectsScoresOutsideThePercentageRange() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.recordEntranceExamScore(7L, new BigDecimal("100.01")));
+    }
+
+    @Test
+    void enrollmentRequiresExamPassAndCreatesAStudentRecord() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("EXAM_PASSED");
+        Student enrolledStudent = new Student();
+        enrolledStudent.setAdmissionNumber("PPS-0001");
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(studentService.saveStudent(org.mockito.ArgumentMatchers.any(Student.class))).thenReturn(enrolledStudent);
+
+        var result = service.confirmEnrollment(7L);
+
+        assertEquals("ENROLLED", result.status());
+        assertEquals("PPS-0001", result.studentAdmissionNumber());
+        assertEquals(enrolledStudent, application.getEnrolledStudent());
+        verify(studentService).saveStudent(org.mockito.ArgumentMatchers.argThat(student ->
+                "Learner".equals(student.getFirstName())
+                        && "Name".equals(student.getLastName())
+                        && "parent@example.com".equals(student.getParentEmail())
+                        && "0240000000".equals(student.getParentContact())));
+    }
+
+    @Test
+    void doesNotEnrollAnApplicantWhoDidNotPassTheEntranceExam() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("EXAM_FAILED");
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+
+        assertThrows(IllegalArgumentException.class, () -> service.confirmEnrollment(7L));
+
+        org.mockito.Mockito.verifyNoInteractions(studentService);
+    }
+
+    @Test
+    void sendsEnrollmentNotificationsToEmailAndSmsAndRetainsFailureForRetry() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("ENROLLED");
+        Student enrolledStudent = new Student();
+        enrolledStudent.setAdmissionNumber("PPS-0001");
+        application.setEnrolledStudent(enrolledStudent);
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        org.mockito.Mockito.doThrow(new IllegalStateException("SMS not configured"))
+                .when(smsService).sendSms(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+
+        var result = service.sendEnrollmentNotifications(7L);
+
+        assertEquals("SENT", result.emailNotificationStatus());
+        assertEquals("FAILED", result.smsNotificationStatus());
+        verify(emailService).sendSimpleEmail(
+                org.mockito.ArgumentMatchers.eq("parent@example.com"),
+                org.mockito.ArgumentMatchers.eq("Enrollment confirmed"),
+                org.mockito.ArgumentMatchers.contains("PPS-0001"));
+
+        var retried = service.sendEnrollmentNotifications(7L);
+
+        assertEquals("SENT", retried.emailNotificationStatus());
+        assertEquals("FAILED", retried.smsNotificationStatus());
+        verify(emailService, times(1)).sendSimpleEmail(
+                org.mockito.ArgumentMatchers.eq("parent@example.com"),
+                org.mockito.ArgumentMatchers.eq("Enrollment confirmed"),
+                org.mockito.ArgumentMatchers.contains("PPS-0001"));
+        verify(smsService, times(2)).sendSms(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString());
     }
 
     private AdmissionApplication pendingApplication() {
@@ -207,6 +318,12 @@ class AdmissionsServiceTest {
         application.setId(7L);
         application.setApplicant(applicant);
         application.setApplicationReference("ADM-reference");
+        application.setStudentName("Learner Name");
+        application.setDateOfBirth(LocalDate.of(2018, 1, 15));
+        application.setClassApplyingFor("GRADE 1");
+        application.setGuardianName("Parent Name");
+        application.setGuardianPhone("0240000000");
+        application.setGuardianRelationship("Parent");
         application.setApplicationFee(new BigDecimal("200.00"));
         application.setCurrency("GHS");
         application.setPaymentReference("ADM-PAY-test");

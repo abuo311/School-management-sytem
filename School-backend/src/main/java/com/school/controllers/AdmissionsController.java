@@ -5,6 +5,7 @@ import com.school.dto.AdmissionEnquiryRequest;
 import com.school.dto.AdmissionPaymentVerificationRequest;
 import com.school.dto.AdmissionStatusUpdateRequest;
 import com.school.dto.ApplicantRegistrationRequest;
+import com.school.dto.EntranceExamScoreRequest;
 import com.school.entities.Role;
 import com.school.entities.User;
 import com.school.repositories.UserRepository;
@@ -141,6 +142,36 @@ public class AdmissionsController {
             @Valid @RequestBody AdmissionStatusUpdateRequest request) {
         try {
             return ResponseEntity.ok(admissionsService.updateApplicationStatus(id, request.status()));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/admin/applications/{id}/entrance-exam")
+    public ResponseEntity<?> recordEntranceExamScore(
+            @PathVariable Long id,
+            @Valid @RequestBody EntranceExamScoreRequest request) {
+        try {
+            return ResponseEntity.ok(admissionsService.recordEntranceExamScore(id, request.score()));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/admin/applications/{id}/enroll")
+    public ResponseEntity<?> confirmEnrollment(@PathVariable Long id) {
+        try {
+            admissionsService.confirmEnrollment(id);
+            return ResponseEntity.ok(admissionsService.sendEnrollmentNotifications(id));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/admin/applications/{id}/enrollment-notifications")
+    public ResponseEntity<?> retryEnrollmentNotifications(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(admissionsService.sendEnrollmentNotifications(id));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
         }
