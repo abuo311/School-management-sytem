@@ -884,7 +884,7 @@ const StudentList = () => {
                                             <div style={{height:'28px'}}></div>
                                         )}
                                         <div className="signature-line"></div>
-                                        <div style={{fontSize:'6px', fontWeight:'bold', marginTop:'2px', color:'#1a1a1a', textTransform:'uppercase'}}>{schoolConfig.headMasterName || 'Headmaster'}</div>
+                                        <div style={{fontSize:'6px', fontWeight:'bold', marginTop:'2px', color:'#f8fafc', textTransform:'uppercase'}}>{schoolConfig.headMasterName || 'Headmaster'}</div>
                                     </div>
                                 </div>
                                 <div className="card-footer-gold">{schoolConfig.motto}</div>
