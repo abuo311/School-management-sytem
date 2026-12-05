@@ -13,6 +13,9 @@ const AdmissionsPage = () => {
     const navigate = useNavigate();
     const [school, setSchool] = useState(null);
     const [schoolError, setSchoolError] = useState('');
+    const [subscriptionPlans, setSubscriptionPlans] = useState([]);
+    const [subscriptionPlansLoading, setSubscriptionPlansLoading] = useState(true);
+    const [subscriptionPlansError, setSubscriptionPlansError] = useState('');
     const [navigationOpen, setNavigationOpen] = useState(false);
     const [accountMode, setAccountMode] = useState('register');
     const [showAccountPassword, setShowAccountPassword] = useState(false);
@@ -46,6 +49,23 @@ const AdmissionsPage = () => {
         };
     }, []);
 
+    useEffect(() => {
+        let mounted = true;
+        API.get('/subscription/plans')
+            .then(response => {
+                if (mounted) setSubscriptionPlans(Array.isArray(response.data) ? response.data : []);
+            })
+            .catch(error => {
+                if (mounted) {
+                    setSubscriptionPlansError(error.response?.data?.message || 'Subscription plans are temporarily unavailable.');
+                }
+            })
+            .finally(() => {
+                if (mounted) setSubscriptionPlansLoading(false);
+            });
+        return () => { mounted = false; };
+    }, []);
+
     const storeSession = (user) => {
         sessionStorage.setItem('token', user.token);
         sessionStorage.setItem('userRole', normalizeRole(user.role));
@@ -61,17 +81,25 @@ const AdmissionsPage = () => {
         event.preventDefault();
         setAccountBusy(true);
         setAccountError('');
+        const submittedMode = accountMode;
+        const credentials = {
+            username: account.email.trim().toLowerCase(),
+            password: account.password
+        };
         let accountCreated = false;
+        let existingAccount = false;
         try {
-            if (accountMode === 'register') {
-                await API.post('/admissions/accounts', account);
-                accountCreated = true;
+            if (submittedMode === 'register') {
+                try {
+                    await API.post('/admissions/accounts', account);
+                    accountCreated = true;
+                } catch (registrationError) {
+                    if (registrationError.response?.status !== 409) throw registrationError;
+                    existingAccount = true;
+                }
                 setAccountMode('login');
             }
-            const response = await API.post('/auth/login', {
-                username: account.email.trim().toLowerCase(),
-                password: account.password
-            });
+            const response = await API.post('/auth/login', credentials);
             if (!isApplicantRole(response.data?.role) || !response.data?.token) {
                 throw new Error('This portal is for applicant accounts. Use the staff sign-in page for school staff.');
             }
@@ -80,17 +108,16 @@ const AdmissionsPage = () => {
         } catch (error) {
             const applicantOnlyError = error.message === 'This portal is for applicant accounts. Use the staff sign-in page for school staff.';
             const connectionError = !error.response && (error.request || error.code === 'ERR_NETWORK');
-            if (accountCreated || (accountMode === 'register' && error.response?.status === 409)) {
-                setAccountMode('login');
-            }
-            setAccountError(accountCreated
-                ? 'Your account was created, but we could not sign you in automatically. Sign in below with your email and password to continue.'
-                : applicantOnlyError
+            setAccountError(applicantOnlyError
                 ? error.message
+                : accountCreated
+                ? 'Your account was created, but we could not sign you in automatically. Sign in below with your email and password to continue.'
+                : existingAccount
+                    ? 'An account already exists for this email, but sign-in failed. Check your email and password.'
                 : connectionError
                     ? 'The admissions server could not be reached. Make sure the backend is running, then try again.'
                     : error.response?.data?.message || (
-                    accountMode === 'register'
+                    submittedMode === 'register'
                         ? 'We could not create your account. Check your details or sign in if you already registered.'
                         : 'We could not sign you in. Check your email and password.'
                 ));
@@ -145,6 +172,7 @@ const AdmissionsPage = () => {
                 <nav id="admissions-navigation-links" className={navigationOpen ? 'is-open' : ''} aria-label="Admissions navigation">
                     <a href="#top" onClick={() => setNavigationOpen(false)}>Home</a>
                     <a href="#about" onClick={() => setNavigationOpen(false)}>About us</a>
+                    <a href="#plans" onClick={() => setNavigationOpen(false)}>Plans</a>
                     <a href="#enquiry" onClick={() => setNavigationOpen(false)}>Enquiries</a>
                     <a href="#account" onClick={() => setNavigationOpen(false)}>Apply</a>
                     <Link to="/login" className="admissions-nav-login" onClick={() => setNavigationOpen(false)}>Staff sign in</Link>
@@ -213,6 +241,36 @@ const AdmissionsPage = () => {
                             {school.classes.map(className => <span key={className}>{className}</span>)}
                         </div>
                     </div>
+                )}
+            </section>
+
+            <section id="plans" className="admissions-plans admissions-section">
+                <div className="admissions-section-heading">
+                    <span className="admissions-eyebrow">School portal subscriptions</span>
+                    <h2>Plans for your school.</h2>
+                    <p>Compare the available subscription options and contact us if you would like help choosing a plan.</p>
+                </div>
+                {subscriptionPlansError && <div className="alert alert-warning" role="status">{subscriptionPlansError}</div>}
+                {subscriptionPlansLoading ? (
+                    <div className="text-muted" role="status">Loading subscription plans…</div>
+                ) : subscriptionPlans.length > 0 ? (
+                    <div className="admissions-plans-grid">
+                        {subscriptionPlans.map(plan => (
+                            <article className="admissions-plan-card" key={plan.code}>
+                                <span className="admissions-eyebrow">{plan.code.startsWith('PREMIUM') ? 'Premium' : 'Standard'}</span>
+                                <h3>{plan.name}</h3>
+                                <p className="admissions-plan-duration">{plan.duration} of school portal access</p>
+                                <p className="admissions-plan-price">
+                                    {plan.currency || 'GHS'} {Number(plan.amount).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </p>
+                                <a href="#enquiry" onClick={() => setEnquiry(current => ({ ...current, subject: `Subscription plan: ${plan.name}` }))}>
+                                    Ask us about this plan <ArrowRight size={16} />
+                                </a>
+                            </article>
+                        ))}
+                    </div>
+                ) : (
+                    !subscriptionPlansError && <p className="text-muted mb-0">No subscription plans are currently available.</p>
                 )}
             </section>
 
