@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import API from '../services/api';
 import { isApplicantRole, normalizeRole } from '../services/auth';
+import { requestWithTransientRetry } from '../services/requestWithTransientRetry';
 import PoweredBy from './PoweredBy';
 import '../styles/Admissions.css';
 
@@ -99,7 +100,7 @@ const AdmissionsPage = () => {
                 }
                 setAccountMode('login');
             }
-            const response = await API.post('/auth/login', credentials);
+            const response = await requestWithTransientRetry(() => API.post('/auth/login', credentials));
             if (!isApplicantRole(response.data?.role) || !response.data?.token) {
                 throw new Error('This portal is for applicant accounts. Use the staff sign-in page for school staff.');
             }

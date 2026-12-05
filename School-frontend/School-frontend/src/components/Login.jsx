@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import { isApplicantRole, normalizeRole } from '../services/auth';
+import { requestWithTransientRetry } from '../services/requestWithTransientRetry';
 import PoweredBy from './PoweredBy';
 import {
     Lock, User, LogIn, GraduationCap,
@@ -12,6 +13,7 @@ import '../styles/LoginMobile.css';
 const Login = () => {
     const navigate = useNavigate();
     const [credentials, setCredentials] = useState({ username: '', password: '' });
+    const [loginError, setLoginError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [showSupport, setShowSupport] = useState(false);
@@ -57,31 +59,44 @@ const Login = () => {
     const handleLogin = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setLoginError('');
 
         try {
+            const username = credentials.username.trim();
+            const normalizedUsername = username.includes('@') ? username.toLowerCase() : username;
+            const res = await requestWithTransientRetry(() => API.post('/auth/login', {
+                username: normalizedUsername,
+                password: credentials.password
+            }));
+            if (!res.data?.token) throw new Error('The server did not start a sign-in session. Please try again.');
+
+            const userRole = normalizeRole(res.data.role);
             sessionStorage.clear();
-            const res = await API.post('/auth/login', credentials);
-            if (res.data && res.data.token) {
-                const userRole = normalizeRole(res.data.role);
-                sessionStorage.setItem('token', res.data.token);
-                sessionStorage.setItem('userRole', userRole);
-                sessionStorage.setItem('userName', res.data.username);
-                if (res.data.fullName) sessionStorage.setItem('fullName', res.data.fullName);
-                if (res.data.profilePhoto) sessionStorage.setItem('profilePhoto', res.data.profilePhoto);
-                sessionStorage.setItem('isAuthenticated', 'true');
-                sessionStorage.setItem('appLastActivityAt', String(Date.now()));
-                window.dispatchEvent(new Event('app:authenticated'));
-                navigate(
-                    isApplicantRole(userRole)
-                        ? '/apply'
-                        : selectedPlan
-                            ? `/dashboard/subscription?plan=${encodeURIComponent(selectedPlan.code)}`
-                            : '/dashboard',
-                    { replace: true }
-                );
-            }
+            sessionStorage.setItem('token', res.data.token);
+            sessionStorage.setItem('userRole', userRole);
+            sessionStorage.setItem('userName', res.data.username);
+            if (res.data.fullName) sessionStorage.setItem('fullName', res.data.fullName);
+            if (res.data.profilePhoto) sessionStorage.setItem('profilePhoto', res.data.profilePhoto);
+            sessionStorage.setItem('isAuthenticated', 'true');
+            sessionStorage.setItem('appLastActivityAt', String(Date.now()));
+            window.dispatchEvent(new Event('app:authenticated'));
+            navigate(
+                isApplicantRole(userRole)
+                    ? '/apply'
+                    : selectedPlan
+                        ? `/dashboard/subscription?plan=${encodeURIComponent(selectedPlan.code)}`
+                        : '/dashboard',
+                { replace: true }
+            );
         } catch (err) {
-            console.error('Login request failed:', err);
+            const status = err.response?.status;
+            setLoginError(status === 401 || status === 403
+                ? 'Username or password is incorrect. Check your credentials and try again.'
+                : !err.response
+                    ? 'The sign-in service could not be reached. Check your connection and try again.'
+                    : status >= 500
+                        ? 'The sign-in service is temporarily unavailable. Please try again shortly.'
+                        : err.response?.data?.message || err.message || 'Unable to sign in. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -150,11 +165,12 @@ const Login = () => {
                         </div>
 
                         <form onSubmit={handleLogin}>
+                            {loginError && <div className="alert alert-danger py-2 small" role="alert">{loginError}</div>}
                             <div className="mb-3">
                                 <label className="form-label small fw-black text-muted text-uppercase" style={{ fontSize: '0.7rem' }}>Username</label>
                                 <div className="input-group border-2 rounded-3 overflow-hidden shadow-sm">
                                     <span className="input-group-text bg-white border-end-0 text-muted px-3"><User size={18} style={{ color: goldColor }}/></span>
-                                    <input type="text" className="form-control bg-white border-start-0 py-3 shadow-none fw-bold" placeholder="ADMIN NAME" value={credentials.username} onChange={(e) => setCredentials({...credentials, username: e.target.value})} required />
+                                    <input type="text" className="form-control bg-white border-start-0 py-3 shadow-none fw-bold" placeholder="ADMIN NAME" value={credentials.username} onChange={(e) => { setCredentials({...credentials, username: e.target.value}); setLoginError(''); }} required />
                                 </div>
                             </div>
 
@@ -162,7 +178,7 @@ const Login = () => {
                                 <label className="form-label small fw-black text-muted text-uppercase" style={{ fontSize: '0.7rem' }}>Access Key</label>
                                 <div className="input-group border-2 rounded-3 overflow-hidden shadow-sm">
                                     <span className="input-group-text bg-white border-end-0 text-muted px-3"><Lock size={18} style={{ color: goldColor }}/></span>
-                                    <input type={showPassword ? "text" : "password"} className="form-control bg-white border-x-0 py-3 shadow-none fw-bold" placeholder="••••••••" autoComplete="current-password" aria-label="Password" value={credentials.password} onChange={(e) => setCredentials({...credentials, password: e.target.value})} required />
+                                    <input type={showPassword ? "text" : "password"} className="form-control bg-white border-x-0 py-3 shadow-none fw-bold" placeholder="••••••••" autoComplete="current-password" aria-label="Password" value={credentials.password} onChange={(e) => { setCredentials({...credentials, password: e.target.value}); setLoginError(''); }} required />
                                     <button
                                         type="button"
                                         className="btn btn-outline-secondary bg-white border-start-0 text-muted px-3"
