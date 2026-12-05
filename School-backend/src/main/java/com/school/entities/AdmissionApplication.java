@@ -95,4 +95,9 @@ public class AdmissionApplication {
 
     private LocalDateTime paidAt;
     private LocalDateTime enrolledAt;
+
+    private LocalDateTime archivedAt;
+
+    @Column(length = 255)
+    private String archivedBy;
 }

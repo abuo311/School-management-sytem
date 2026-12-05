@@ -11,11 +11,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AdmissionApplicationRepository extends JpaRepository<AdmissionApplication, Long> {
-    Optional<AdmissionApplication> findFirstByApplicant_UsernameOrderByCreatedAtDesc(String username);
+    Optional<AdmissionApplication> findFirstByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(String username);
 
-    List<AdmissionApplication> findAllByApplicant_UsernameOrderByCreatedAtDesc(String username);
+    List<AdmissionApplication> findAllByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(String username);
 
-    List<AdmissionApplication> findAllByOrderByCreatedAtDesc();
+    List<AdmissionApplication> findAllByArchivedAtIsNullOrderByCreatedAtDesc();
+
+    List<AdmissionApplication> findAllByArchivedAtIsNotNullOrderByCreatedAtDesc();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT application FROM AdmissionApplication application WHERE application.id = :id")

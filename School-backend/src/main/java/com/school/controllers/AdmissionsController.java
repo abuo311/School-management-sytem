@@ -137,8 +137,55 @@ public class AdmissionsController {
     }
 
     @GetMapping("/admin/applications")
-    public ResponseEntity<?> getApplications() {
-        return ResponseEntity.ok(admissionsService.getApplicationsForStaff());
+    public ResponseEntity<?> getApplications(@RequestParam(defaultValue = "false") boolean archived) {
+        return ResponseEntity.ok(admissionsService.getApplicationsForStaff(archived));
+    }
+
+    @PutMapping("/admin/applications/{id}")
+    public ResponseEntity<?> updateApplicationDetails(
+            @PathVariable Long id,
+            @Valid @RequestBody AdmissionApplicationRequest request) {
+        try {
+            return ResponseEntity.ok(admissionsService.updateApplicationDetails(id, request));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/admin/applications/{id}/verify-payment")
+    public ResponseEntity<?> verifyPendingApplicationPayment(@PathVariable Long id) {
+        try {
+            boolean verified = admissionsService.verifyPendingApplicationPayment(id);
+            return ResponseEntity.ok(Map.of("verified", verified));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        } catch (IllegalStateException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", exception.getMessage()));
+        } catch (RestClientException exception) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("message", "Paystack could not verify this payment. Please try again."));
+        }
+    }
+
+    @DeleteMapping("/admin/applications/{id}")
+    public ResponseEntity<?> archiveApplication(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails staff) {
+        try {
+            return ResponseEntity.ok(admissionsService.archiveApplication(id, staff.getUsername()));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/admin/applications/{id}/restore")
+    public ResponseEntity<?> restoreApplication(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(admissionsService.restoreApplication(id));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
     }
 
     @PatchMapping("/admin/applications/{id}/status")

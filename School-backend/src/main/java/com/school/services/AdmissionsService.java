@@ -166,11 +166,7 @@ public class AdmissionsService {
         if (applicant.getRole() != Role.APPLICANT) {
             throw new IllegalArgumentException("Only applicant accounts can submit applications.");
         }
-        String requestedClass = request.classApplyingFor().trim();
-        if (!classRepository.findAllByOrderByClassNameAsc().isEmpty()
-                && classRepository.findByClassNameIgnoreCase(requestedClass).isEmpty()) {
-            throw new IllegalArgumentException("Select a class currently offered by the school.");
-        }
+        String requestedClass = validateClassApplyingFor(request.classApplyingFor());
 
         AdmissionApplication application = new AdmissionApplication();
         application.setApplicationReference("ADM-" + UUID.randomUUID());
@@ -194,12 +190,13 @@ public class AdmissionsService {
 
     @Transactional(readOnly = true)
     public java.util.Optional<AdmissionApplicationDto> getApplicantApplication(String username) {
-        return applicationRepository.findFirstByApplicant_UsernameOrderByCreatedAtDesc(username).map(this::toDto);
+        return applicationRepository.findFirstByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(username)
+                .map(this::toDto);
     }
 
     @Transactional(readOnly = true)
     public List<AdmissionApplicationDto> getApplicantApplications(String username) {
-        return applicationRepository.findAllByApplicant_UsernameOrderByCreatedAtDesc(username)
+        return applicationRepository.findAllByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(username)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -354,8 +351,81 @@ public class AdmissionsService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdmissionApplicationDto> getApplicationsForStaff() {
-        return applicationRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toDto).toList();
+    public List<AdmissionApplicationDto> getApplicationsForStaff(boolean archived) {
+        List<AdmissionApplication> applications = archived
+                ? applicationRepository.findAllByArchivedAtIsNotNullOrderByCreatedAtDesc()
+                : applicationRepository.findAllByArchivedAtIsNullOrderByCreatedAtDesc();
+        return applications.stream().map(this::toDto).toList();
+    }
+
+    @Transactional
+    public AdmissionApplicationDto updateApplicationDetails(Long id, AdmissionApplicationRequest request) {
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if (application.getArchivedAt() != null) {
+            throw new IllegalArgumentException("Restore this application before editing it.");
+        }
+        if ("ENROLLED".equals(application.getStatus())) {
+            throw new IllegalArgumentException("Enrolled applications cannot be edited.");
+        }
+        String requestedClass = request.classApplyingFor().trim();
+        if (application.getEntranceExamScore() != null
+                && !application.getClassApplyingFor().equalsIgnoreCase(requestedClass)) {
+            throw new IllegalArgumentException("The class cannot be changed after an entrance exam has been recorded.");
+        }
+
+        application.setStudentName(request.studentName().trim());
+        application.setProfilePhoto(validateProfilePhoto(request.profilePhoto()));
+        application.setDateOfBirth(request.dateOfBirth());
+        application.setClassApplyingFor(validateClassApplyingFor(requestedClass));
+        application.setPreviousSchool(normalizeOptional(request.previousSchool()));
+        application.setGuardianName(request.guardianName().trim());
+        application.setGuardianPhone(request.guardianPhone().trim());
+        application.setGuardianRelationship(request.guardianRelationship().trim());
+        application.setNotes(normalizeOptional(request.notes()));
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional
+    public AdmissionApplicationDto archiveApplication(Long id, String staffUsername) {
+        if (staffUsername == null || staffUsername.isBlank()) {
+            throw new IllegalArgumentException("A signed-in staff account is required to archive an application.");
+        }
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if ("ENROLLED".equals(application.getStatus())) {
+            throw new IllegalArgumentException("An enrolled student application cannot be archived.");
+        }
+        if (application.getArchivedAt() == null) {
+            application.setArchivedAt(LocalDateTime.now());
+            application.setArchivedBy(staffUsername.trim());
+        }
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional
+    public AdmissionApplicationDto restoreApplication(Long id) {
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        application.setArchivedAt(null);
+        application.setArchivedBy(null);
+        return toDto(applicationRepository.save(application));
+    }
+
+    @Transactional
+    public boolean verifyPendingApplicationPayment(Long id) {
+        AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        if (application.getArchivedAt() != null) {
+            throw new IllegalArgumentException("Restore this application before checking its payment.");
+        }
+        if (!"PENDING_PAYMENT".equals(application.getStatus())) {
+            throw new IllegalArgumentException("Only applications awaiting payment can be checked.");
+        }
+        if (application.getPaymentReference() == null || application.getPaymentReference().isBlank()) {
+            throw new IllegalArgumentException("This application has no Paystack payment attempt to verify.");
+        }
+        return verifyApplicationPayment(application.getPaymentReference(), null);
     }
 
     @Transactional
@@ -366,6 +436,7 @@ public class AdmissionsService {
         }
         AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        ensureApplicationNotArchived(application);
         List<String> reviewableStatuses = List.of("SUBMITTED", "REVIEWED");
         List<String> declineableStatuses = List.of("SUBMITTED", "REVIEWED", "EXAM_PASSED", "EXAM_FAILED");
         if ("REVIEWED".equals(status) && !reviewableStatuses.contains(application.getStatus())) {
@@ -385,6 +456,7 @@ public class AdmissionsService {
         }
         AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        ensureApplicationNotArchived(application);
         if (!List.of("SUBMITTED", "REVIEWED").contains(application.getStatus())) {
             throw new IllegalArgumentException("Only submitted applications can receive an entrance exam score.");
         }
@@ -406,6 +478,7 @@ public class AdmissionsService {
     public AdmissionApplicationDto confirmEnrollment(Long id) {
         AdmissionApplication application = applicationRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
+        ensureApplicationNotArchived(application);
         if ("ENROLLED".equals(application.getStatus())) {
             return toDto(application);
         }
@@ -486,6 +559,12 @@ public class AdmissionsService {
         }
     }
 
+    private void ensureApplicationNotArchived(AdmissionApplication application) {
+        if (application.getArchivedAt() != null) {
+            throw new IllegalArgumentException("Restore this application before updating its status.");
+        }
+    }
+
     private void markPaymentFailed(String reference, Long applicationId, String status) {
         AdmissionApplication application = applicationRepository.findByIdForUpdate(applicationId)
                 .orElseThrow(() -> new IllegalArgumentException("Application was not found."));
@@ -514,6 +593,15 @@ public class AdmissionsService {
             return null;
         }
         return value.trim();
+    }
+
+    private String validateClassApplyingFor(String className) {
+        String requestedClass = className.trim();
+        if (!classRepository.findAllByOrderByClassNameAsc().isEmpty()
+                && classRepository.findByClassNameIgnoreCase(requestedClass).isEmpty()) {
+            throw new IllegalArgumentException("Select a class currently offered by the school.");
+        }
+        return requestedClass;
     }
 
     private static String validateProfilePhoto(String profilePhoto) {
@@ -590,7 +678,9 @@ public class AdmissionsService {
                         ? null
                         : application.getEnrolledStudent().getAdmissionNumber(),
                 notificationStatus(application.getEmailNotificationStatus()),
-                notificationStatus(application.getSmsNotificationStatus()));
+                notificationStatus(application.getSmsNotificationStatus()),
+                application.getArchivedAt(),
+                application.getArchivedBy());
     }
 
     private AdmissionEnquiryDto toDto(AdmissionEnquiry enquiry) {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ClipboardList, Mail, MessageSquareText, RefreshCw, Search, X } from 'lucide-react';
+import { Archive, ClipboardList, CreditCard, Edit, Mail, MessageSquareText, RefreshCw, RotateCcw, Save, Search, X } from 'lucide-react';
 import API from '../services/api';
 
 const applicationStatuses = [
@@ -34,15 +34,19 @@ const AdmissionsAdmin = () => {
     const [enquirySort, setEnquirySort] = useState('newest');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
     const [updatingId, setUpdatingId] = useState(null);
     const [examScores, setExamScores] = useState({});
+    const [showArchived, setShowArchived] = useState(false);
+    const [editingId, setEditingId] = useState(null);
+    const [editForm, setEditForm] = useState(null);
 
-    const loadSubmissions = async () => {
+    const loadSubmissions = async (includeArchived = showArchived) => {
         setLoading(true);
         setError('');
         try {
             const [applicationsResponse, enquiriesResponse] = await Promise.all([
-                API.get('/admissions/admin/applications'),
+                API.get('/admissions/admin/applications', { params: { archived: includeArchived } }),
                 API.get('/admissions/admin/enquiries')
             ]);
             setApplications(applicationsResponse.data);
@@ -66,6 +70,111 @@ const AdmissionsAdmin = () => {
             setApplications(items => items.map(item => item.id === id ? response.data : item));
         } catch (requestError) {
             setError(requestError.response?.data?.message || 'Application status could not be updated.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const startEditing = application => {
+        setEditingId(application.id);
+        setEditForm({
+            studentName: application.studentName,
+            profilePhoto: application.profilePhoto || '',
+            dateOfBirth: application.dateOfBirth,
+            classApplyingFor: application.classApplyingFor,
+            previousSchool: application.previousSchool || '',
+            guardianName: application.guardianName,
+            guardianPhone: application.guardianPhone,
+            guardianRelationship: application.guardianRelationship,
+            notes: application.notes || ''
+        });
+        setError('');
+        setNotice('');
+    };
+
+    const saveApplicationDetails = async event => {
+        event.preventDefault();
+        if (editingId == null || !editForm) return;
+        setUpdatingId(editingId);
+        setError('');
+        setNotice('');
+        try {
+            const response = await API.put(`/admissions/admin/applications/${editingId}`, editForm);
+            setApplications(items => items.map(item => item.id === editingId ? response.data : item));
+            setEditingId(null);
+            setEditForm(null);
+            setNotice('Application details updated.');
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Application details could not be saved.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handleEditPhotoChange = event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            setError('Choose a JPEG or PNG profile photo.');
+            event.target.value = '';
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            setError('Profile photo must be no larger than 2 MB.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => setEditForm(form => ({ ...form, profilePhoto: String(reader.result || '') }));
+        reader.onerror = () => setError('The profile photo could not be read. Please choose another image.');
+        reader.readAsDataURL(file);
+    };
+
+    const verifyPayment = async id => {
+        setUpdatingId(id);
+        setError('');
+        setNotice('');
+        try {
+            const response = await API.post(`/admissions/admin/applications/${id}/verify-payment`);
+            setNotice(response.data?.verified
+                ? 'Paystack confirmed the payment. The application is submitted.'
+                : 'Paystack has not confirmed this payment yet. No payment status was changed.');
+            await loadSubmissions(showArchived);
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'The payment could not be verified with Paystack.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const archiveApplication = async application => {
+        if (!window.confirm(`Archive ${application.studentName}'s application? It will be hidden from the applicant, retained for records, and can be restored later.`)) return;
+        setUpdatingId(application.id);
+        setError('');
+        setNotice('');
+        try {
+            await API.delete(`/admissions/admin/applications/${application.id}`);
+            setApplications(items => items.filter(item => item.id !== application.id));
+            setEditingId(null);
+            setEditForm(null);
+            setNotice('Application archived. The applicant can submit a new application.');
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'The application could not be archived.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const restoreApplication = async id => {
+        setUpdatingId(id);
+        setError('');
+        setNotice('');
+        try {
+            await API.post(`/admissions/admin/applications/${id}/restore`);
+            setApplications(items => items.filter(item => item.id !== id));
+            setNotice('Application restored to active applications.');
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'The application could not be restored.');
         } finally {
             setUpdatingId(null);
         }
@@ -169,12 +278,29 @@ const AdmissionsAdmin = () => {
                     <h1 className="h3 fw-bold mb-1">Applications & enquiries</h1>
                     <p className="text-muted mb-0">Review online applications and respond to prospective families.</p>
                 </div>
-                <button className="btn btn-outline-secondary" type="button" onClick={loadSubmissions} disabled={loading}>
-                    <RefreshCw size={16} className={`me-2 ${loading ? 'spin' : ''}`} />Refresh
-                </button>
+                <div className="d-flex flex-wrap gap-2">
+                    <button
+                        className="btn btn-outline-secondary"
+                        type="button"
+                        onClick={() => {
+                            const nextArchivedView = !showArchived;
+                            setShowArchived(nextArchivedView);
+                            setEditingId(null);
+                            setEditForm(null);
+                            loadSubmissions(nextArchivedView);
+                        }}
+                        disabled={loading}
+                    >
+                        {showArchived ? 'Show active applications' : 'Show archived applications'}
+                    </button>
+                    <button className="btn btn-outline-secondary" type="button" onClick={() => loadSubmissions()} disabled={loading}>
+                        <RefreshCw size={16} className={`me-2 ${loading ? 'spin' : ''}`} />Refresh
+                    </button>
+                </div>
             </header>
 
             {error && <div className="alert alert-danger" role="alert">{error}</div>}
+            {notice && <div className="alert alert-success" role="status">{notice}</div>}
             <div className="btn-group mb-4" role="group" aria-label="Admissions submissions">
                 <button type="button" className={`btn ${activeTab === 'applications' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setActiveTab('applications')}>
                     <ClipboardList size={16} className="me-2" />Applications <span className="badge text-bg-light ms-1">{applications.length}</span>
@@ -300,7 +426,9 @@ const AdmissionsAdmin = () => {
             ) : activeTab === 'applications' ? (
                 filteredApplications.length === 0 ? (
                     <div className="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
-                        {applications.length === 0 ? 'No applications have been received yet.' : 'No applications match your search or filters.'}
+                        {applications.length === 0
+                            ? (showArchived ? 'No archived applications found.' : 'No applications have been received yet.')
+                            : 'No applications match your search or filters.'}
                     </div>
                 ) : (
                     <div className="row g-3">
@@ -318,9 +446,10 @@ const AdmissionsAdmin = () => {
                                                 />
                                             )}
                                             <div>
-                                            <span className="badge text-bg-light border mb-2">{application.applicationReference}</span>
-                                            <h2 className="h5 fw-bold mb-1">{application.studentName}</h2>
-                                            <p className="text-muted small mb-0">{application.classApplyingFor} · Born {formatDate(application.dateOfBirth)} · Applied {formatDate(application.createdAt)}</p>
+                                                <span className="badge text-bg-light border mb-2">{application.applicationReference}</span>
+                                                {application.archivedAt && <span className="badge text-bg-secondary ms-2 mb-2">ARCHIVED</span>}
+                                                <h2 className="h5 fw-bold mb-1">{application.studentName}</h2>
+                                                <p className="text-muted small mb-0">{application.classApplyingFor} · Born {formatDate(application.dateOfBirth)} · Applied {formatDate(application.createdAt)}</p>
                                             </div>
                                         </div>
                                         <div className="text-md-end">
@@ -328,6 +457,7 @@ const AdmissionsAdmin = () => {
                                                 {application.status.replaceAll('_', ' ')}
                                             </span>
                                             <div className="small text-muted mt-2">{application.currency} {Number(application.applicationFee).toLocaleString()} {application.paidAt ? `· Paid ${formatDate(application.paidAt)}` : ''}</div>
+                                            {application.archivedAt && <div className="small text-muted mt-1">Archived {formatDate(application.archivedAt)} by {application.archivedBy}</div>}
                                         </div>
                                     </div>
                                     <hr />
@@ -338,7 +468,106 @@ const AdmissionsAdmin = () => {
                                         <div className="col-md-6"><span className="text-muted d-block">Previous school</span>{application.previousSchool || 'Not provided'}</div>
                                         {application.notes && <div className="col-12"><span className="text-muted d-block">Additional information</span>{application.notes}</div>}
                                     </div>
-                                    {['SUBMITTED', 'REVIEWED'].includes(application.status) && (
+                                    <div className="d-flex flex-wrap gap-2 mt-3">
+                                        {application.archivedAt ? (
+                                            <button className="btn btn-sm btn-outline-success" type="button" onClick={() => restoreApplication(application.id)} disabled={updatingId === application.id}>
+                                                <RotateCcw size={15} className="me-1" />Restore application
+                                            </button>
+                                        ) : (
+                                            <>
+                                                {application.status !== 'ENROLLED' && (
+                                                    <button className="btn btn-sm btn-outline-primary" type="button" onClick={() => startEditing(application)} disabled={updatingId === application.id}>
+                                                        <Edit size={15} className="me-1" />Edit details
+                                                    </button>
+                                                )}
+                                                {application.status === 'PENDING_PAYMENT' && (
+                                                    <button
+                                                        className="btn btn-sm btn-outline-warning"
+                                                        type="button"
+                                                        onClick={() => verifyPayment(application.id)}
+                                                        disabled={updatingId === application.id || !application.paymentReference}
+                                                        title={!application.paymentReference ? 'No Paystack checkout attempt is available to verify.' : undefined}
+                                                    >
+                                                        <CreditCard size={15} className="me-1" />Verify payment with Paystack
+                                                    </button>
+                                                )}
+                                                {application.status !== 'ENROLLED' && (
+                                                    <button className="btn btn-sm btn-outline-danger" type="button" onClick={() => archiveApplication(application)} disabled={updatingId === application.id}>
+                                                        <Archive size={15} className="me-1" />Archive
+                                                    </button>
+                                                )}
+                                            </>
+                                        )}
+                                        {updatingId === application.id && <span className="spinner-border spinner-border-sm align-self-center" role="status" />}
+                                    </div>
+                                    {editingId === application.id && editForm && (
+                                        <form className="border rounded-3 bg-light p-3 mt-3" onSubmit={saveApplicationDetails}>
+                                            <h3 className="h6 fw-bold mb-3">Edit application details</h3>
+                                            <div className="row g-3">
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Learner name
+                                                        <input className="form-control form-control-sm" value={editForm.studentName} maxLength={120} required onChange={event => setEditForm({ ...editForm, studentName: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Date of birth
+                                                        <input className="form-control form-control-sm" type="date" value={editForm.dateOfBirth} required onChange={event => setEditForm({ ...editForm, dateOfBirth: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Class applying for
+                                                        <input className="form-control form-control-sm" value={editForm.classApplyingFor} maxLength={100} required disabled={application.entranceExamScore != null} onChange={event => setEditForm({ ...editForm, classApplyingFor: event.target.value })} />
+                                                    </label>
+                                                    {application.entranceExamScore != null && <span className="form-text">The class cannot be changed after an entrance exam is recorded.</span>}
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Previous school
+                                                        <input className="form-control form-control-sm" value={editForm.previousSchool} maxLength={150} onChange={event => setEditForm({ ...editForm, previousSchool: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Parent / guardian
+                                                        <input className="form-control form-control-sm" value={editForm.guardianName} maxLength={120} required onChange={event => setEditForm({ ...editForm, guardianName: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Phone
+                                                        <input className="form-control form-control-sm" type="tel" value={editForm.guardianPhone} maxLength={40} required onChange={event => setEditForm({ ...editForm, guardianPhone: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Relationship
+                                                        <input className="form-control form-control-sm" value={editForm.guardianRelationship} maxLength={60} required onChange={event => setEditForm({ ...editForm, guardianRelationship: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Profile photo (JPEG/PNG, up to 2 MB)
+                                                        <input className="form-control form-control-sm" type="file" accept="image/jpeg,image/png" onChange={handleEditPhotoChange} />
+                                                    </label>
+                                                    {editForm.profilePhoto && (
+                                                        <div className="d-flex align-items-center gap-2 mt-2">
+                                                            <img src={editForm.profilePhoto} alt="Learner profile preview" className="rounded border" style={{ width: 48, height: 58, objectFit: 'cover' }} />
+                                                            <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setEditForm({ ...editForm, profilePhoto: '' })}>Remove photo</button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="col-12">
+                                                    <label className="form-label small fw-semibold">Additional information
+                                                        <textarea className="form-control form-control-sm" rows="2" maxLength={1000} value={editForm.notes} onChange={event => setEditForm({ ...editForm, notes: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div className="d-flex gap-2 mt-3">
+                                                <button className="btn btn-sm btn-primary" type="submit" disabled={updatingId === application.id}>
+                                                    <Save size={15} className="me-1" />Save details
+                                                </button>
+                                                <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => { setEditingId(null); setEditForm(null); }}>
+                                                    <X size={15} className="me-1" />Cancel
+                                                </button>
+                                            </div>
+                                        </form>
+                                    )}
+                                    {!application.archivedAt && ['SUBMITTED', 'REVIEWED'].includes(application.status) && (
                                         <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
                                             <span className="small text-muted me-1">Review status</span>
                                             <select className="form-select form-select-sm" style={{ maxWidth: 180 }} value={application.status} disabled={updatingId === application.id} onChange={event => updateStatus(application.id, event.target.value)}>
@@ -349,7 +578,7 @@ const AdmissionsAdmin = () => {
                                             {updatingId === application.id && <span className="spinner-border spinner-border-sm" role="status" />}
                                         </div>
                                     )}
-                                    {['SUBMITTED', 'REVIEWED'].includes(application.status) && (
+                                    {!application.archivedAt && ['SUBMITTED', 'REVIEWED'].includes(application.status) && (
                                         <div className="d-flex flex-wrap align-items-end gap-2 mt-3">
                                             <label className="small">Entrance exam score (%)
                                                 <input
@@ -368,7 +597,7 @@ const AdmissionsAdmin = () => {
                                             </button>
                                         </div>
                                     )}
-                                    {['EXAM_PASSED', 'EXAM_FAILED'].includes(application.status) && (
+                                    {!application.archivedAt && ['EXAM_PASSED', 'EXAM_FAILED'].includes(application.status) && (
                                         <div className="mt-3">
                                             <p className="small mb-2">
                                                 Entrance exam: <strong>{application.entranceExamScore}%</strong>
@@ -382,7 +611,7 @@ const AdmissionsAdmin = () => {
                                             {updatingId === application.id && <span className="spinner-border spinner-border-sm ms-2" role="status" />}
                                         </div>
                                     )}
-                                    {application.status === 'ENROLLED' && (
+                                    {!application.archivedAt && application.status === 'ENROLLED' && (
                                         <div className="mt-3">
                                             <p className="small mb-2">Enrolled · admission number <strong>{application.studentAdmissionNumber}</strong></p>
                                             <p className="small text-muted mb-2">

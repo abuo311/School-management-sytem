@@ -27,5 +27,7 @@ public record AdmissionApplicationDto(
         BigDecimal entranceExamScore,
         String studentAdmissionNumber,
         String emailNotificationStatus,
-        String smsNotificationStatus) {
+        String smsNotificationStatus,
+        LocalDateTime archivedAt,
+        String archivedBy) {
 }

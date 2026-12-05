@@ -325,6 +325,120 @@ class AdmissionsServiceTest {
     }
 
     @Test
+    void updatesApplicationDetailsWithoutChangingPaymentOrWorkflowState() {
+        AdmissionApplication application = pendingApplication();
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(classRepository.findAllByOrderByClassNameAsc()).thenReturn(List.of());
+        when(applicationRepository.save(application)).thenReturn(application);
+
+        var result = service.updateApplicationDetails(7L, new AdmissionApplicationRequest(
+                "Updated Learner",
+                null,
+                LocalDate.of(2017, 4, 12),
+                "GRADE 2",
+                "Previous School",
+                "Updated Guardian",
+                "0241111111",
+                "Parent",
+                "Updated notes"));
+
+        assertEquals("Updated Learner", result.studentName());
+        assertEquals("GRADE 2", result.classApplyingFor());
+        assertEquals("PENDING_PAYMENT", result.status());
+        assertEquals("ADM-PAY-test", result.paymentReference());
+        assertEquals(LocalDate.of(2017, 4, 12), result.dateOfBirth());
+    }
+
+    @Test
+    void doesNotAllowChangingClassAfterAnEntranceExamHasBeenRecorded() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("EXAM_PASSED");
+        application.setEntranceExamScore(new BigDecimal("75.00"));
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+
+        assertThrows(IllegalArgumentException.class, () -> service.updateApplicationDetails(
+                7L,
+                new AdmissionApplicationRequest(
+                        "Learner Name",
+                        null,
+                        LocalDate.of(2018, 1, 15),
+                        "GRADE 2",
+                        null,
+                        "Parent Name",
+                        "0240000000",
+                        "Parent",
+                        null)));
+    }
+
+    @Test
+    void archivesAndRestoresApplicationWhileApplicantListingExcludesArchivedRecords() {
+        AdmissionApplication application = pendingApplication();
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationRepository.findAllByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(
+                "parent@example.com"))
+                .thenReturn(List.of());
+        when(applicationRepository.findAllByArchivedAtIsNullOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(applicationRepository.findAllByArchivedAtIsNotNullOrderByCreatedAtDesc())
+                .thenReturn(List.of(application));
+
+        var archived = service.archiveApplication(7L, "staff@example.com");
+
+        assertEquals("staff@example.com", archived.archivedBy());
+        assertTrue(archived.archivedAt() != null);
+        assertTrue(service.getApplicantApplications("parent@example.com").isEmpty());
+        assertTrue(service.getApplicationsForStaff(false).isEmpty());
+        assertEquals(1, service.getApplicationsForStaff(true).size());
+
+        var restored = service.restoreApplication(7L);
+
+        assertNull(restored.archivedAt());
+        assertNull(restored.archivedBy());
+        verify(applicationRepository, org.mockito.Mockito.times(2)).save(application);
+    }
+
+    @Test
+    void doesNotAllowArchivingAnEnrolledApplication() {
+        AdmissionApplication application = pendingApplication();
+        application.setStatus("ENROLLED");
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.archiveApplication(7L, "staff@example.com"));
+
+        org.mockito.Mockito.verify(applicationRepository, org.mockito.Mockito.never())
+                .save(org.mockito.ArgumentMatchers.any(AdmissionApplication.class));
+    }
+
+    @Test
+    void archivedApplicationsCannotBeReviewed() {
+        AdmissionApplication application = pendingApplication();
+        application.setArchivedAt(java.time.LocalDateTime.now());
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateApplicationStatus(7L, "REVIEWED"));
+    }
+
+    @Test
+    void staffPaymentCheckUsesPaystackAndOnlySubmitsOnProviderConfirmation() {
+        AdmissionApplication application = pendingApplication();
+        AdmissionPayment payment = pendingPayment(application);
+        when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
+        when(paymentRepository.findByReference("ADM-PAY-test")).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByReferenceForUpdate("ADM-PAY-test")).thenReturn(Optional.of(payment));
+        paystack.expect(requestTo("https://api.paystack.co/transaction/verify/ADM-PAY-test"))
+                .andExpect(method(GET))
+                .andRespond(withSuccess("""
+                        {"status":true,"data":{"status":"success","reference":"ADM-PAY-test","currency":"GHS","amount":20000}}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertTrue(service.verifyPendingApplicationPayment(7L));
+        assertEquals("SUBMITTED", application.getStatus());
+        paystack.verify();
+    }
+
+    @Test
     void doesNotEnrollAnApplicantWhoDidNotPassTheEntranceExam() {
         AdmissionApplication application = pendingApplication();
         application.setStatus("EXAM_FAILED");
