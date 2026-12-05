@@ -334,6 +334,11 @@ const DashboardLayout = () => {
                             <Link to="/dashboard/settings" className={`menu-item d-flex align-items-center gap-2 p-2 rounded text-decoration-none ${isActive('/dashboard/settings') ? 'active' : ''}`} onClick={closeMobileMenu}>
                                 <Settings size={20} /><span>Settings</span>
                             </Link>
+                        </>
+                    )}
+                    {userRole === 'SUPER_ADMIN' && (
+                        <>
+                            <p className="menu-label small text-uppercase fw-bold mt-4 mb-2 px-2" style={{ color: goldColor, opacity: 0.7, fontSize: '0.7rem' }}>System</p>
                             <Link to="/dashboard/subscription" className={`menu-item d-flex align-items-center gap-2 p-2 rounded text-decoration-none ${isActive('/dashboard/subscription') ? 'active' : ''}`} onClick={closeMobileMenu}>
                                 <Wallet size={20} /><span>Subscription</span>
                             </Link>

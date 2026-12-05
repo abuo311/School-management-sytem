@@ -333,7 +333,7 @@ function App() {
                         <Route path="promotion" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><PromotionManager /></ProtectedRoute>} />
                         <Route path="subjects" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><SubjectManagement /></ProtectedRoute>} />
                     </Route>
-                    <Route path="subscription" element={<SubscriptionPage />} />
+                    <Route path="subscription" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SubscriptionPage /></ProtectedRoute>} />
                 </Route>
 
                 <Route path="/" element={<Navigate to="/admissions" replace />} />

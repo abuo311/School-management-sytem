@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import API from '../services/api';
-import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw, CreditCard, SlidersHorizontal } from 'lucide-react';
+import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw, CreditCard } from 'lucide-react';
 
 const WEBSITE_BACKGROUND_FIELDS = [
     {
@@ -26,7 +26,6 @@ const WEBSITE_BACKGROUND_FIELDS = [
 ];
 
 const Settings = () => {
-    const isSuperAdmin = sessionStorage.getItem('userRole') === 'SUPER_ADMIN';
     const deriveStudentIdPrefix = (schoolName) => {
         const words = String(schoolName || '').toUpperCase().match(/[A-Z0-9]+/g) || [];
         if (words.length === 1) return words[0].slice(0, 3);
@@ -67,11 +66,6 @@ const Settings = () => {
     const [activeMasterIndex, setActiveMasterIndex] = useState(0);
     const [activeRemarkIndex, setActiveRemarkIndex] = useState(0);
     const [loading, setLoading] = useState(false);
-    const [draftSubscriptionPlans, setDraftSubscriptionPlans] = useState([]);
-    const [subscriptionPlansLoading, setSubscriptionPlansLoading] = useState(false);
-    const [savingSubscriptionPlans, setSavingSubscriptionPlans] = useState(false);
-    const [subscriptionPlansError, setSubscriptionPlansError] = useState('');
-    const [subscriptionPlansNotice, setSubscriptionPlansNotice] = useState('');
     const [studentIdPrefixAuto, setStudentIdPrefixAuto] = useState(true);
     const [showResetModal, setShowResetModal] = useState(false);
     const [resetConfirmation, setResetConfirmation] = useState('');
@@ -83,7 +77,6 @@ const Settings = () => {
     useEffect(() => {
         fetchSettings();
         fetchTeachers();
-        if (isSuperAdmin) fetchSubscriptionPlans();
         document.title = "EduManager | Settings";
     }, []);
 
@@ -128,48 +121,6 @@ const Settings = () => {
             }
         } catch (err) {
             console.error("Error loading settings:", err);
-        }
-    };
-
-    const fetchSubscriptionPlans = async () => {
-        setSubscriptionPlansLoading(true);
-        setSubscriptionPlansError('');
-        try {
-            const response = await API.get('/subscription/plans');
-            if (!Array.isArray(response.data)) {
-                throw new Error('The server returned an invalid subscription plan list.');
-            }
-            setDraftSubscriptionPlans(response.data.map(plan => ({ ...plan })));
-        } catch (error) {
-            setSubscriptionPlansError(error.response?.data?.message || error.message || 'Unable to load subscription plans.');
-        } finally {
-            setSubscriptionPlansLoading(false);
-        }
-    };
-
-    const updateSubscriptionPlan = (index, field, value) => {
-        setDraftSubscriptionPlans(current => current.map((plan, planIndex) => (
-            planIndex === index
-                ? { ...plan, [field]: field === 'amount' || field === 'durationMonths' ? Number(value) : value }
-                : plan
-        )));
-    };
-
-    const saveSubscriptionPlans = async () => {
-        setSavingSubscriptionPlans(true);
-        setSubscriptionPlansError('');
-        setSubscriptionPlansNotice('');
-        try {
-            const response = await API.post('/subscription/plans', draftSubscriptionPlans);
-            if (!Array.isArray(response.data)) {
-                throw new Error('The server did not return the saved subscription plans.');
-            }
-            setDraftSubscriptionPlans(response.data.map(plan => ({ ...plan })));
-            setSubscriptionPlansNotice('Subscription plans updated successfully.');
-        } catch (error) {
-            setSubscriptionPlansError(error.response?.data?.message || error.message || 'Unable to update subscription plans.');
-        } finally {
-            setSavingSubscriptionPlans(false);
         }
     };
 
@@ -602,70 +553,6 @@ const Settings = () => {
                             </div>
                         )}
                     </div>
-
-                    {isSuperAdmin && (
-                        <div className="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-                            <h5 className="fw-bold mb-2 d-flex align-items-center gap-2">
-                                <SlidersHorizontal size={20} style={{ color: goldColor }} /> Subscription Plans
-                            </h5>
-                            <p className="text-muted small mb-3">
-                                Only the system administrator can change plan names, prices, and durations. Updates also apply to public plan listings and checkout.
-                            </p>
-                            {subscriptionPlansError && <div className="alert alert-danger py-2" role="alert">{subscriptionPlansError}</div>}
-                            {subscriptionPlansNotice && <div className="alert alert-success py-2" role="status">{subscriptionPlansNotice}</div>}
-                            {subscriptionPlansLoading ? (
-                                <div className="d-flex align-items-center gap-2 text-muted" role="status">
-                                    <span className="spinner-border spinner-border-sm" /> Loading plans…
-                                </div>
-                            ) : draftSubscriptionPlans.length === 0 ? (
-                                <p className="text-muted small mb-0">No subscription plans are available to edit.</p>
-                            ) : (
-                                <>
-                                    <div className="row g-3">
-                                        {draftSubscriptionPlans.map((plan, index) => (
-                                            <div className="col-lg-6" key={plan.code}>
-                                                <div className="border rounded-4 p-3 h-100">
-                                                    <span className="badge text-bg-light border mb-3">{plan.code}</span>
-                                                    <div className="row g-2">
-                                                        <div className="col-md-6">
-                                                            <label className="form-label small fw-semibold">Plan name</label>
-                                                            <input type="text" className="form-control" value={plan.name}
-                                                                   onChange={event => updateSubscriptionPlan(index, 'name', event.target.value)} />
-                                                        </div>
-                                                        <div className="col-md-3">
-                                                            <label className="form-label small fw-semibold">Price (GHS)</label>
-                                                            <input type="number" min="1" step="0.01" className="form-control"
-                                                                   value={plan.amount}
-                                                                   onChange={event => updateSubscriptionPlan(index, 'amount', event.target.value)} />
-                                                        </div>
-                                                        <div className="col-md-3">
-                                                            <label className="form-label small fw-semibold">Duration</label>
-                                                            <div className="input-group">
-                                                                <input type="number" min="1" className="form-control"
-                                                                       value={plan.durationMonths}
-                                                                       onChange={event => updateSubscriptionPlan(index, 'durationMonths', event.target.value)} />
-                                                                <span className="input-group-text">mo.</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <div className="d-flex justify-content-end mt-3">
-                                        <button type="button" className="btn btn-primary fw-bold d-flex align-items-center gap-2"
-                                                disabled={savingSubscriptionPlans || draftSubscriptionPlans.length === 0}
-                                                onClick={saveSubscriptionPlans}>
-                                            {savingSubscriptionPlans
-                                                ? <span className="spinner-border spinner-border-sm" role="status" aria-label="Saving plans" />
-                                                : <Save size={18} aria-hidden="true" />}
-                                            {savingSubscriptionPlans ? 'Saving plans…' : 'Save plan changes'}
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    )}
 
                     {/* Section 2: Form Masters */}
                     <div className="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
