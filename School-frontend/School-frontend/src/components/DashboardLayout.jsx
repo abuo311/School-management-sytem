@@ -256,7 +256,7 @@ const DashboardLayout = () => {
                             <p className="menu-label small text-uppercase fw-bold mt-4 mb-2 px-2" style={{ color: goldColor, opacity: 0.7, fontSize: '0.7rem' }}>Academic</p>
                             {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER'].includes(userRole) && (
                                 <Link to="/dashboard/students" className={`menu-item d-flex align-items-center gap-2 p-2 rounded text-decoration-none ${isActive('/dashboard/students') ? 'active' : ''}`} onClick={closeMobileMenu}>
-                                    <Users size={20} /><span>Pupil Registry</span>
+                                    <Users size={20} /><span>Student Management</span>
                                 </Link>
                             )}
                             <Link to="/dashboard/attendance" className={`menu-item d-flex align-items-center gap-2 p-2 rounded text-decoration-none ${isActive('/dashboard/attendance') ? 'active' : ''}`} onClick={closeMobileMenu}>
