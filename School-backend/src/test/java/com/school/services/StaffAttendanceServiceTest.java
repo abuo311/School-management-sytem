@@ -20,8 +20,10 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,16 +52,33 @@ class StaffAttendanceServiceTest {
     void listsActiveStaffGroupedByRoleAndDefaultsToUnmarked() {
         User teacher = staff(1L, "Teaching staff", Role.TEACHER);
         User bursar = staff(2L, "Office staff", Role.BURSAR);
-        when(userRepository.findByEnabledTrueOrderByFullNameAsc()).thenReturn(List.of(teacher, bursar));
+        User student = staff(3L, "Student account", Role.STUDENT);
+        User applicant = staff(4L, "Applicant account", Role.APPLICANT);
+        User superAdmin = staff(5L, "System administrator", Role.SUPER_ADMIN);
+        when(userRepository.findByEnabledTrueOrderByFullNameAsc())
+                .thenReturn(List.of(teacher, bursar, student, applicant, superAdmin));
         when(attendanceRepository.findByAttendanceDate(LocalDate.parse("2026-10-02"))).thenReturn(List.of());
         when(nonTeachingStaffRepository.findByActiveTrueOrderByFullNameAsc()).thenReturn(List.of());
         when(nonTeachingAttendanceRepository.findByAttendanceDate(LocalDate.parse("2026-10-02"))).thenReturn(List.of());
 
         var roster = service.getAttendanceForDate(LocalDate.parse("2026-10-02"));
 
+        assertEquals(2, roster.size());
         assertEquals("TEACHING", roster.get(0).staffGroup());
         assertEquals("NON_TEACHING", roster.get(1).staffGroup());
         assertEquals("UNMARKED", roster.get(0).status());
+    }
+
+    @Test
+    void doesNotAllowStudentAccountsInStaffAttendance() {
+        User student = staff(3L, "Student account", Role.STUDENT);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(student));
+
+        assertThrows(IllegalArgumentException.class, () -> service.saveForDate(
+                LocalDate.parse("2026-10-02"),
+                List.of(new StaffAttendanceRequest(3L, null, "PRESENT", ""))));
+
+        verify(attendanceRepository, never()).save(any(StaffAttendance.class));
     }
 
     @Test

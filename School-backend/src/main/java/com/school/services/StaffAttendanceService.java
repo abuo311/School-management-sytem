@@ -57,7 +57,7 @@ public class StaffAttendanceService {
                         (first, second) -> second));
 
         List<User> activeUsers = userRepository.findByEnabledTrueOrderByFullNameAsc().stream()
-                .filter(user -> user.getRole() != null)
+                .filter(user -> isStaffRole(user.getRole()))
                 .toList();
         List<Long> activeUserIds = new java.util.ArrayList<>();
         for (User activeUser : activeUsers) {
@@ -100,7 +100,7 @@ public class StaffAttendanceService {
             if (userId != null) {
                 User user = userRepository.findById(userId)
                         .orElseThrow(() -> new IllegalArgumentException("Active staff account not found: " + userId));
-                if (!user.isEnabled()) {
+                if (!user.isEnabled() || !isStaffRole(user.getRole())) {
                     throw new IllegalArgumentException("Active staff account not found: " + userId);
                 }
                 StaffAttendance record = attendanceRepository.findByUserIdAndAttendanceDate(user.getId(), date)
@@ -142,6 +142,14 @@ public class StaffAttendanceService {
                 : user.getFullName();
         return new StaffAttendanceDto(user.getId(), null, name, user.getUsername(), role.name(), group, profilePhoto,
                 date, record == null ? "UNMARKED" : record.getStatus(), record == null ? "" : record.getReason());
+    }
+
+    private static boolean isStaffRole(Role role) {
+        return role == Role.ADMIN
+                || role == Role.DIRECTOR
+                || role == Role.MANAGER
+                || role == Role.TEACHER
+                || role == Role.BURSAR;
     }
 
     private StaffAttendanceDto toDto(NonTeachingStaff staff, LocalDate date, NonTeachingStaffAttendance record) {

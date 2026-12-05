@@ -6,6 +6,7 @@ import StudentList from './components/StudentList';
 import TeacherList from './components/TeacherList';
 import Attendance from './components/Attendance';
 import StaffAttendance from './components/StaffAttendance';
+import StaffAttendanceSummary from './components/StaffAttendanceSummary';
 import Timetable from './components/Timetable';
 import LessonNotes from './components/LessonNotes';
 import UserManagement from './components/UserManagement.jsx';
@@ -269,6 +270,11 @@ const DashboardHome = () => {
                     </div>
                 </div>
             </div>
+            {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER'].includes(userRole) && (
+                <div className="mt-4">
+                    <StaffAttendanceSummary />
+                </div>
+            )}
             {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER', 'TEACHER'].includes(userRole) && (
                 <div className="mt-4">
                     <AttendanceSummary />
