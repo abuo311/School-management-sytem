@@ -178,6 +178,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-width: 0;
     gap: 0.5rem;
     padding: 0.65rem;
     border: 1px solid #e7edf3;
@@ -192,6 +193,7 @@
 .learning-lesson-select {
     display: flex;
     flex: 1;
+    min-width: 0;
     align-items: center;
     gap: 0.7rem;
     padding: 0;
@@ -206,9 +208,22 @@
     display: block;
 }
 
+.learning-lesson-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .learning-lesson-select small {
     margin-top: 0.2rem;
     color: #7c899a;
+}
+
+.learning-lesson-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.25rem;
 }
 
 .learning-lesson-number {
