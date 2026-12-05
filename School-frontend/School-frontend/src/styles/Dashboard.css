@@ -245,7 +245,10 @@
 
 .dashboard-wrapper .table thead th {
     color: #fff !important;
+    background-color: transparent !important;
     border-color: color-mix(in srgb, var(--theme-accent) 55%, #ffffff) !important;
+    text-align: left;
+    vertical-align: middle;
 }
 
 .dashboard-wrapper .modal-header,

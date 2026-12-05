@@ -11,6 +11,12 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AdmissionApplicationRepository extends JpaRepository<AdmissionApplication, Long> {
+    long countByArchivedAtIsNull();
+
+    long countByArchivedAtIsNullAndStatus(String status);
+
+    long countByArchivedAtIsNullAndGenderIgnoreCase(String gender);
+
     Optional<AdmissionApplication> findFirstByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(String username);
 
     List<AdmissionApplication> findAllByApplicant_UsernameAndArchivedAtIsNullOrderByCreatedAtDesc(String username);

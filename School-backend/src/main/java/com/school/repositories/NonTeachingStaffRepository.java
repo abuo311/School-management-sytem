@@ -8,6 +8,8 @@ import java.util.List;
 public interface NonTeachingStaffRepository extends JpaRepository<NonTeachingStaff, Long> {
     long countByActiveTrue();
 
+    long countByActiveTrueAndGenderIgnoreCase(String gender);
+
     List<NonTeachingStaff> findAllByOrderByFullNameAsc();
 
     List<NonTeachingStaff> findByActiveTrueOrderByFullNameAsc();

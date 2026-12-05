@@ -41,6 +41,9 @@ public class AdmissionApplication {
     @Column(nullable = false, length = 120)
     private String studentName;
 
+    @Column(length = 30)
+    private String gender;
+
     @Lob
     @Column(name = "profile_photo", columnDefinition = "LONGTEXT")
     private String profilePhoto;

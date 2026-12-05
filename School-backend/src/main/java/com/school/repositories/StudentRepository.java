@@ -40,6 +40,8 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     long countByEnabledTrue();
 
+    long countByEnabledTrueAndGenderIgnoreCase(String gender);
+
     // Custom query to fetch only students who actually HAVE a parent email set
     @Query("SELECT s FROM Student s WHERE s.enabled = true AND s.className = :className AND s.parentEmail IS NOT NULL AND s.parentEmail != ''")
     List<Student> findStudentsWithEmailsByClass(@Param("className") String className);

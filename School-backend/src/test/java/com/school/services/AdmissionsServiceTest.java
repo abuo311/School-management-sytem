@@ -93,6 +93,7 @@ class AdmissionsServiceTest {
 
         var application = service.createApplication("parent@example.com", new AdmissionApplicationRequest(
                 "Learner Name",
+                "MALE",
                 null,
                 LocalDate.of(2018, 1, 15),
                 "GRADE 1",
@@ -296,6 +297,7 @@ class AdmissionsServiceTest {
         verify(studentService).saveStudent(org.mockito.ArgumentMatchers.argThat(student ->
                 "Learner".equals(student.getFirstName())
                         && "Name".equals(student.getLastName())
+                        && "FEMALE".equals(student.getGender())
                         && "data:image/jpeg;base64,/9j/AA==".equals(student.getStudentPhoto())
                         && "parent@example.com".equals(student.getParentEmail())
                         && "0240000000".equals(student.getParentContact())));
@@ -311,6 +313,7 @@ class AdmissionsServiceTest {
 
         AdmissionApplicationRequest request = new AdmissionApplicationRequest(
                 "Learner Name",
+                "MALE",
                 "data:image/png;base64,/9j/AA==",
                 LocalDate.of(2018, 1, 15),
                 "GRADE 1",
@@ -333,6 +336,7 @@ class AdmissionsServiceTest {
 
         var result = service.updateApplicationDetails(7L, new AdmissionApplicationRequest(
                 "Updated Learner",
+                "FEMALE",
                 null,
                 LocalDate.of(2017, 4, 12),
                 "GRADE 2",
@@ -343,6 +347,7 @@ class AdmissionsServiceTest {
                 "Updated notes"));
 
         assertEquals("Updated Learner", result.studentName());
+        assertEquals("FEMALE", result.gender());
         assertEquals("GRADE 2", result.classApplyingFor());
         assertEquals("PENDING_PAYMENT", result.status());
         assertEquals("ADM-PAY-test", result.paymentReference());
@@ -360,6 +365,7 @@ class AdmissionsServiceTest {
                 7L,
                 new AdmissionApplicationRequest(
                         "Learner Name",
+                        "MALE",
                         null,
                         LocalDate.of(2018, 1, 15),
                         "GRADE 2",
@@ -492,6 +498,7 @@ class AdmissionsServiceTest {
         application.setApplicant(applicant);
         application.setApplicationReference("ADM-reference");
         application.setStudentName("Learner Name");
+        application.setGender("FEMALE");
         application.setDateOfBirth(LocalDate.of(2018, 1, 15));
         application.setClassApplyingFor("GRADE 1");
         application.setGuardianName("Parent Name");

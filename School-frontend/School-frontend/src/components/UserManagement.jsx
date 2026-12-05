@@ -59,7 +59,7 @@ const compressProfilePhoto = (file) => new Promise((resolve, reject) => {
 const UserManagement = () => {
     const [users, setUsers] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState('all');
-    const [newUser, setNewUser] = useState({ username: '', password: '', fullName: '', role: 'TEACHER', profilePhoto: '' });
+    const [newUser, setNewUser] = useState({ username: '', password: '', fullName: '', gender: '', role: 'TEACHER', profilePhoto: '' });
     const [loading, setLoading] = useState(false);
     const [photoProcessing, setPhotoProcessing] = useState(false);
 
@@ -71,7 +71,7 @@ const UserManagement = () => {
     const [resetTarget, setResetTarget] = useState(null);
     const [newPassword, setNewPassword] = useState('');
     const [editingUser, setEditingUser] = useState(null);
-    const [editForm, setEditForm] = useState({ fullName: '', role: 'TEACHER' });
+    const [editForm, setEditForm] = useState({ fullName: '', gender: '', role: 'TEACHER' });
     const [savingEdit, setSavingEdit] = useState(false);
 
     useEffect(() => { fetchUsers(); }, []);
@@ -125,7 +125,7 @@ const UserManagement = () => {
         setLoading(true);
         try {
             await API.post('/users', newUser);
-            setNewUser({ username: '', password: '', fullName: '', role: 'TEACHER', profilePhoto: '' });
+            setNewUser({ username: '', password: '', fullName: '', gender: '', role: 'TEACHER', profilePhoto: '' });
             fetchUsers();
             alert("User account enabled successfully!");
         } catch (err) {
@@ -135,7 +135,7 @@ const UserManagement = () => {
 
     const openEdit = (user) => {
         setEditingUser(user);
-        setEditForm({ fullName: user.fullName || '', role: user.role || 'TEACHER' });
+        setEditForm({ fullName: user.fullName || '', gender: user.gender || '', role: user.role || 'TEACHER' });
     };
 
     const handleEditSubmit = async (event) => {
@@ -145,6 +145,7 @@ const UserManagement = () => {
         try {
             const response = await API.put(`/users/${editingUser.id}`, {
                 fullName: editForm.fullName,
+                ...(editingUser.role === 'STUDENT' ? {} : { gender: editForm.gender }),
                 role: editForm.role
             });
             setUsers(current => current.map(user => user.id === editingUser.id ? response.data : user));
@@ -270,6 +271,23 @@ const UserManagement = () => {
                                         required
                                     />
                                 </div>
+                                {editingUser.role !== 'STUDENT' && (
+                                    <div className="mb-3">
+                                        <label className="small fw-bold text-muted">GENDER</label>
+                                        <select
+                                            className="form-select bg-light border-0 py-2 gold-border-focus"
+                                            value={editForm.gender}
+                                            onChange={event => setEditForm(current => ({ ...current, gender: event.target.value }))}
+                                            required
+                                        >
+                                            <option value="">Select gender</option>
+                                            <option value="MALE">Male</option>
+                                            <option value="FEMALE">Female</option>
+                                            <option value="OTHER">Other</option>
+                                            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                        </select>
+                                    </div>
+                                )}
                                 <div className="mb-2">
                                     <label className="small fw-bold text-muted">SYSTEM ROLE</label>
                                     <select
@@ -362,6 +380,16 @@ const UserManagement = () => {
                                 <div className="mb-3">
                                     <label className="small fw-bold text-muted">FULL NAME</label>
                                     <input type="text" className="form-control bg-light border-0 py-2 gold-border-focus" value={newUser.fullName} onChange={e => setNewUser({...newUser, fullName: e.target.value})} required />
+                                </div>
+                                <div className="mb-3">
+                                    <label className="small fw-bold text-muted">GENDER</label>
+                                    <select className="form-select bg-light border-0 py-2 gold-border-focus" value={newUser.gender} onChange={e => setNewUser({...newUser, gender: e.target.value})} required>
+                                        <option value="">Select gender</option>
+                                        <option value="MALE">Male</option>
+                                        <option value="FEMALE">Female</option>
+                                        <option value="OTHER">Other</option>
+                                        <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                    </select>
                                 </div>
                                 <div className="mb-3">
                                     <label className="small fw-bold text-muted">USERNAME</label>

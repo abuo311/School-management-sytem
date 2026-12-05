@@ -5,6 +5,7 @@ import com.school.entities.Role;
 import com.school.entities.Teacher;
 import com.school.repositories.TeacherRepository;
 import com.school.repositories.UserRepository;
+import com.school.util.GenderValues;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -73,9 +74,14 @@ public class UserController {
             return ResponseEntity.badRequest()
                     .body("Student and applicant accounts must be created from their respective portals.");
         }
+        String gender = GenderValues.normalize(user.getGender());
+        if (gender == null) {
+            return ResponseEntity.badRequest().body("A valid gender is required for staff accounts.");
+        }
         if (userRepository.findByUsername(user.getUsername()).isPresent()) {
             return ResponseEntity.badRequest().body("Username already exists!");
         }
+        user.setGender(gender);
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setStatus("ACTIVE");
         user.setEnabled(true);
@@ -102,6 +108,13 @@ public class UserController {
                     return ResponseEntity.badRequest().body("Full name cannot be blank.");
                 }
                 user.setFullName(userDetails.getFullName().trim());
+            }
+            if (userDetails.getGender() != null) {
+                String gender = GenderValues.normalize(userDetails.getGender());
+                if (gender == null) {
+                    return ResponseEntity.badRequest().body("Choose a valid gender.");
+                }
+                user.setGender(gender);
             }
             if (userDetails.getRole() != null) {
                 if (user.getRole() == Role.APPLICANT && userDetails.getRole() != Role.APPLICANT) {

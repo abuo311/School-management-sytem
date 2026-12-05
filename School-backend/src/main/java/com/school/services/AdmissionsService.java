@@ -21,6 +21,7 @@ import com.school.repositories.AdmissionPaymentRepository;
 import com.school.repositories.ClassRepository;
 import com.school.repositories.SettingsRepository;
 import com.school.repositories.UserRepository;
+import com.school.util.GenderValues;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mail.MailException;
@@ -172,6 +173,7 @@ public class AdmissionsService {
         application.setApplicationReference("ADM-" + UUID.randomUUID());
         application.setApplicant(applicant);
         application.setStudentName(request.studentName().trim());
+        application.setGender(GenderValues.normalize(request.gender()));
         application.setProfilePhoto(validateProfilePhoto(request.profilePhoto()));
         application.setDateOfBirth(request.dateOfBirth());
         application.setClassApplyingFor(requestedClass);
@@ -375,6 +377,7 @@ public class AdmissionsService {
         }
 
         application.setStudentName(request.studentName().trim());
+        application.setGender(GenderValues.normalize(request.gender()));
         application.setProfilePhoto(validateProfilePhoto(request.profilePhoto()));
         application.setDateOfBirth(request.dateOfBirth());
         application.setClassApplyingFor(validateClassApplyingFor(requestedClass));
@@ -491,6 +494,7 @@ public class AdmissionsService {
         student.setFirstName(nameParts[0]);
         student.setLastName(nameParts.length > 1 ? nameParts[1] : "");
         student.setDateOfBirth(application.getDateOfBirth());
+        student.setGender(application.getGender());
         student.setStudentPhoto(application.getProfilePhoto());
         student.setParentName(application.getGuardianName());
         student.setParentEmail(application.getApplicant().getUsername());
@@ -658,6 +662,7 @@ public class AdmissionsService {
                 application.getApplicationReference(),
                 application.getApplicant().getUsername(),
                 application.getStudentName(),
+                application.getGender(),
                 application.getProfilePhoto(),
                 application.getDateOfBirth(),
                 application.getClassApplyingFor(),

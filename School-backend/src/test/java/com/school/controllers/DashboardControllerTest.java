@@ -1,6 +1,7 @@
 package com.school.controllers;
 
 import com.school.repositories.FeeRepository;
+import com.school.repositories.AdmissionApplicationRepository;
 import com.school.repositories.StudentRepository;
 import com.school.repositories.TeacherRepository;
 import com.school.repositories.UserRepository;
@@ -30,6 +31,7 @@ class DashboardControllerTest {
         FeeAssessmentService feeAssessmentService = mock(FeeAssessmentService.class);
         UserRepository userRepository = mock(UserRepository.class);
         NonTeachingStaffRepository nonTeachingStaffRepository = mock(NonTeachingStaffRepository.class);
+        AdmissionApplicationRepository admissionApplicationRepository = mock(AdmissionApplicationRepository.class);
 
         when(studentRepository.countByEnabledTrue()).thenReturn(0L);
         when(teacherRepository.count()).thenReturn(3L);
@@ -42,7 +44,7 @@ class DashboardControllerTest {
 
         DashboardController controller = new DashboardController(
                 studentRepository, teacherRepository, feeRepository, feeAssessmentService,
-                userRepository, nonTeachingStaffRepository);
+                userRepository, nonTeachingStaffRepository, admissionApplicationRepository);
 
         var authentication = new UsernamePasswordAuthenticationToken("admin", "",
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
@@ -70,9 +72,10 @@ class DashboardControllerTest {
         FeeAssessmentService feeAssessmentService = mock(FeeAssessmentService.class);
         UserRepository userRepository = mock(UserRepository.class);
         NonTeachingStaffRepository nonTeachingStaffRepository = mock(NonTeachingStaffRepository.class);
+        AdmissionApplicationRepository admissionApplicationRepository = mock(AdmissionApplicationRepository.class);
         DashboardController controller = new DashboardController(
                 studentRepository, teacherRepository, feeRepository, feeAssessmentService,
-                userRepository, nonTeachingStaffRepository);
+                userRepository, nonTeachingStaffRepository, admissionApplicationRepository);
         var authentication = new UsernamePasswordAuthenticationToken("teacher", "",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
 
@@ -82,5 +85,42 @@ class DashboardControllerTest {
         org.junit.jupiter.api.Assertions.assertFalse(stats.containsKey("totalDebt"));
         verify(feeRepository, never()).sumCollectedFeesForActiveStudents();
         verify(feeAssessmentService, never()).getActiveLearnerOutstandingTotal();
+    }
+
+    @Test
+    void dashboardIncludesGenderBreakdownsAndEnrolledApplicants() {
+        StudentRepository studentRepository = mock(StudentRepository.class);
+        TeacherRepository teacherRepository = mock(TeacherRepository.class);
+        FeeRepository feeRepository = mock(FeeRepository.class);
+        FeeAssessmentService feeAssessmentService = mock(FeeAssessmentService.class);
+        UserRepository userRepository = mock(UserRepository.class);
+        NonTeachingStaffRepository nonTeachingStaffRepository = mock(NonTeachingStaffRepository.class);
+        AdmissionApplicationRepository admissionApplicationRepository = mock(AdmissionApplicationRepository.class);
+
+        when(studentRepository.countByEnabledTrue()).thenReturn(4L);
+        when(studentRepository.countByEnabledTrueAndGenderIgnoreCase("MALE")).thenReturn(2L);
+        when(studentRepository.countByEnabledTrueAndGenderIgnoreCase("FEMALE")).thenReturn(1L);
+        when(userRepository.countByRoleAndEnabledTrue(Role.TEACHER)).thenReturn(2L);
+        when(userRepository.countByRoleAndEnabledTrueAndGenderIgnoreCase(Role.TEACHER, "MALE")).thenReturn(1L);
+        when(nonTeachingStaffRepository.countByActiveTrue()).thenReturn(1L);
+        when(nonTeachingStaffRepository.countByActiveTrueAndGenderIgnoreCase("FEMALE")).thenReturn(1L);
+        when(admissionApplicationRepository.countByArchivedAtIsNull()).thenReturn(3L);
+        when(admissionApplicationRepository.countByArchivedAtIsNullAndStatus("ENROLLED")).thenReturn(1L);
+        when(admissionApplicationRepository.countByArchivedAtIsNullAndGenderIgnoreCase("FEMALE")).thenReturn(2L);
+
+        DashboardController controller = new DashboardController(
+                studentRepository, teacherRepository, feeRepository, feeAssessmentService,
+                userRepository, nonTeachingStaffRepository, admissionApplicationRepository);
+        Map<String, Object> stats = controller.getDashboardStats(null);
+
+        assertEquals(3L, stats.get("totalApplicants"));
+        assertEquals(1L, stats.get("successfulApplicants"));
+        assertEquals(2L, ((Map<?, ?>) stats.get("applicantGender")).get("female"));
+        assertEquals(1L, ((Map<?, ?>) stats.get("applicantGender")).get("unspecified"));
+        assertEquals(2L, ((Map<?, ?>) stats.get("studentGender")).get("male"));
+        assertEquals(1L, ((Map<?, ?>) stats.get("studentGender")).get("unspecified"));
+        assertEquals(1L, ((Map<?, ?>) stats.get("teachingStaffGender")).get("male"));
+        assertEquals(1L, ((Map<?, ?>) stats.get("teachingStaffGender")).get("unspecified"));
+        assertEquals(1L, ((Map<?, ?>) stats.get("nonTeachingStaffGender")).get("female"));
     }
 }

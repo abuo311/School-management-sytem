@@ -26,6 +26,9 @@ public class User {
 
     private String fullName;
 
+    @Column(length = 30)
+    private String gender;
+
     @Column(name = "profile_photo", columnDefinition = "LONGTEXT")
     private String profilePhoto;
 

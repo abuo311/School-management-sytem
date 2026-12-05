@@ -52,7 +52,7 @@ const TeacherList = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
-    const [nonTeachingForm, setNonTeachingForm] = useState({ fullName: '', position: '', profilePhoto: '' });
+    const [nonTeachingForm, setNonTeachingForm] = useState({ fullName: '', position: '', gender: '', profilePhoto: '' });
     const [editingNonTeachingId, setEditingNonTeachingId] = useState(null);
     const [nonTeachingLoading, setNonTeachingLoading] = useState(false);
     const [photoProcessing, setPhotoProcessing] = useState(false);
@@ -150,7 +150,7 @@ const TeacherList = () => {
             } else {
                 await API.post('/non-teaching-staff', nonTeachingForm);
             }
-            setNonTeachingForm({ fullName: '', position: '', profilePhoto: '' });
+            setNonTeachingForm({ fullName: '', position: '', gender: '', profilePhoto: '' });
             setEditingNonTeachingId(null);
             await fetchNonTeachingStaff();
         } catch (err) {
@@ -159,7 +159,7 @@ const TeacherList = () => {
     };
 
     const editNonTeachingStaff = (staff) => {
-        setNonTeachingForm({ fullName: staff.fullName, position: staff.position, profilePhoto: staff.profilePhoto || '' });
+        setNonTeachingForm({ fullName: staff.fullName, position: staff.position, gender: staff.gender || '', profilePhoto: staff.profilePhoto || '' });
         setEditingNonTeachingId(staff.id);
     };
 
@@ -168,6 +168,7 @@ const TeacherList = () => {
             await API.put(`/non-teaching-staff/${staff.id}`, {
                 fullName: staff.fullName,
                 position: staff.position,
+                gender: staff.gender,
                 active: !staff.active
             });
             await fetchNonTeachingStaff();
@@ -271,7 +272,7 @@ const TeacherList = () => {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h3 className="fw-bold mb-0" style={{ color: blackColor }}>Staff & Teachers</h3>
-                    <p className="text-muted small">Manage staff profiles and link teacher records to their attendance accounts.</p>
+                    <p className="text-muted small">Manage staff profiles and link teacher records to their attendance accounts. Set teacher gender on the linked account in Account Management.</p>
                 </div>
                 <div className="d-flex gap-2">
                     <div className="input-group d-none d-md-flex" style={{ maxWidth: '250px' }}>
@@ -303,7 +304,7 @@ const TeacherList = () => {
                                    onChange={event => handlePhotoChange(event, setNonTeachingForm)} />
                         </label>
                     </div>
-                    <div className="col-md-5">
+                    <div className="col-md-4">
                         <label className="form-label small fw-bold" htmlFor="nonTeachingName">Full name</label>
                         <input
                             id="nonTeachingName"
@@ -313,7 +314,7 @@ const TeacherList = () => {
                             required
                         />
                     </div>
-                    <div className="col-md-5">
+                    <div className="col-md-4">
                         <label className="form-label small fw-bold" htmlFor="nonTeachingPosition">Position</label>
                         <input
                             id="nonTeachingPosition"
@@ -324,6 +325,22 @@ const TeacherList = () => {
                             required
                         />
                     </div>
+                    <div className="col-md-2">
+                        <label className="form-label small fw-bold" htmlFor="nonTeachingGender">Gender</label>
+                        <select
+                            id="nonTeachingGender"
+                            className="form-select"
+                            value={nonTeachingForm.gender}
+                            onChange={event => setNonTeachingForm({ ...nonTeachingForm, gender: event.target.value })}
+                            required
+                        >
+                            <option value="">Select gender</option>
+                            <option value="MALE">Male</option>
+                            <option value="FEMALE">Female</option>
+                            <option value="OTHER">Other</option>
+                            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                        </select>
+                    </div>
                     <div className="col-md-2 d-flex align-items-end gap-2">
                         <button type="submit" className="btn btn-dark text-warning w-100" disabled={photoProcessing}>
                             {editingNonTeachingId ? 'Save changes' : 'Add staff'}
@@ -333,7 +350,7 @@ const TeacherList = () => {
                                 type="button"
                                 className="btn btn-outline-secondary"
                                 onClick={() => {
-                                    setNonTeachingForm({ fullName: '', position: '', profilePhoto: '' });
+                                    setNonTeachingForm({ fullName: '', position: '', gender: '', profilePhoto: '' });
                                     setEditingNonTeachingId(null);
                                 }}
                             >

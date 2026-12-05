@@ -24,6 +24,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRoleAndEnabledTrue(Role role);
 
+    long countByRoleAndEnabledTrueAndGenderIgnoreCase(Role role, String gender);
+
     /**
      * Fetches users who do not have an associated Teacher record.
      * This prevents one User account from being linked to multiple Teacher

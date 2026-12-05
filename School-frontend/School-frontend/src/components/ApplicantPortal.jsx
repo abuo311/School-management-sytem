@@ -8,6 +8,7 @@ import '../styles/Admissions.css';
 
 const initialApplication = {
     studentName: '',
+    gender: '',
     profilePhoto: '',
     dateOfBirth: '',
     classApplyingFor: '',
@@ -364,6 +365,15 @@ const ApplicantPortal = () => {
                             <label>Learner's full name<input className="form-control" value={form.studentName} onChange={event => setForm({ ...form, studentName: event.target.value })} required maxLength={120} /></label>
                             <label>Date of birth<input className="form-control" type="date" value={form.dateOfBirth} onChange={event => setForm({ ...form, dateOfBirth: event.target.value })} required max={new Date().toISOString().slice(0, 10)} /></label>
                         </div>
+                        <label>Gender
+                            <select className="form-select" value={form.gender} onChange={event => setForm({ ...form, gender: event.target.value })} required>
+                                <option value="">Select gender</option>
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                                <option value="OTHER">Other</option>
+                                <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                            </select>
+                        </label>
                         <label>Profile picture <span className="text-muted">(optional, JPEG or PNG, up to 2 MB)</span>
                             <input className="form-control" type="file" accept="image/jpeg,image/png" onChange={handleProfilePhotoChange} />
                         </label>

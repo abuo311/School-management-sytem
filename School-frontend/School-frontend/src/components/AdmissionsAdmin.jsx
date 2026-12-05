@@ -79,6 +79,7 @@ const AdmissionsAdmin = () => {
         setEditingId(application.id);
         setEditForm({
             studentName: application.studentName,
+            gender: application.gender || '',
             profilePhoto: application.profilePhoto || '',
             dateOfBirth: application.dateOfBirth,
             classApplyingFor: application.classApplyingFor,
@@ -512,6 +513,17 @@ const AdmissionsAdmin = () => {
                                                 <div className="col-md-6">
                                                     <label className="form-label small fw-semibold">Date of birth
                                                         <input className="form-control form-control-sm" type="date" value={editForm.dateOfBirth} required onChange={event => setEditForm({ ...editForm, dateOfBirth: event.target.value })} />
+                                                    </label>
+                                                </div>
+                                                <div className="col-md-6">
+                                                    <label className="form-label small fw-semibold">Gender
+                                                        <select className="form-select form-select-sm" value={editForm.gender} required onChange={event => setEditForm({ ...editForm, gender: event.target.value })}>
+                                                            <option value="">Select gender</option>
+                                                            <option value="MALE">Male</option>
+                                                            <option value="FEMALE">Female</option>
+                                                            <option value="OTHER">Other</option>
+                                                            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                                        </select>
                                                     </label>
                                                 </div>
                                                 <div className="col-md-6">

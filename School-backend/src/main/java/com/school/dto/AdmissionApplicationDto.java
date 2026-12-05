@@ -9,6 +9,7 @@ public record AdmissionApplicationDto(
         String applicationReference,
         String applicantEmail,
         String studentName,
+        String gender,
         String profilePhoto,
         LocalDate dateOfBirth,
         String classApplyingFor,

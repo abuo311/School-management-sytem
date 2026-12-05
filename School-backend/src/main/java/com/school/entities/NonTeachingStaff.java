@@ -25,6 +25,9 @@ public class NonTeachingStaff {
     @Column(nullable = false)
     private String position;
 
+    @Column(length = 30)
+    private String gender;
+
     @Column(name = "profile_photo", columnDefinition = "LONGTEXT")
     private String profilePhoto;
 

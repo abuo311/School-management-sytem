@@ -82,9 +82,20 @@ const PageTitleManager = () => {
 };
 
 // --- DASHBOARD HOME COMPONENT ---
+const emptyGenderCounts = {
+    total: 0,
+    male: 0,
+    female: 0,
+    other: 0,
+    preferNotToSay: 0,
+    unspecified: 0
+};
+
 const DashboardHome = () => {
     const [data, setData] = useState({
         totalStudents: 0,
+        totalApplicants: 0,
+        successfulApplicants: 0,
         totalTeachers: 0,
         totalTeachingStaff: 0,
         totalNonTeachingStaff: 0,
@@ -92,7 +103,11 @@ const DashboardHome = () => {
         totalDirectors: 0,
         totalManagers: 0,
         totalCollected: 0,
-        totalDebt: 0
+        totalDebt: 0,
+        applicantGender: { ...emptyGenderCounts },
+        studentGender: { ...emptyGenderCounts },
+        teachingStaffGender: { ...emptyGenderCounts },
+        nonTeachingStaffGender: { ...emptyGenderCounts }
     });
     const [availableBalance, setAvailableBalance] = useState(null);
     const [schoolName, setSchoolName] = useState('EDUMANAGER');
@@ -116,6 +131,8 @@ const DashboardHome = () => {
                 ]);
                 setData({
                     totalStudents: statsRes.data.totalStudents || 0,
+                    totalApplicants: statsRes.data.totalApplicants || 0,
+                    successfulApplicants: statsRes.data.successfulApplicants || 0,
                     totalTeachers: statsRes.data.totalTeachers || 0,
                     totalTeachingStaff: statsRes.data.totalTeachingStaff || 0,
                     totalNonTeachingStaff: statsRes.data.totalNonTeachingStaff || 0,
@@ -123,7 +140,11 @@ const DashboardHome = () => {
                     totalDirectors: statsRes.data.totalDirectors || 0,
                     totalManagers: statsRes.data.totalManagers || 0,
                     totalCollected: canViewFinance ? statsRes.data.totalCollected || 0 : 0,
-                    totalDebt: canViewFinance ? statsRes.data.totalDebt || 0 : 0
+                    totalDebt: canViewFinance ? statsRes.data.totalDebt || 0 : 0,
+                    applicantGender: statsRes.data.applicantGender || { ...emptyGenderCounts },
+                    studentGender: statsRes.data.studentGender || { ...emptyGenderCounts },
+                    teachingStaffGender: statsRes.data.teachingStaffGender || { ...emptyGenderCounts },
+                    nonTeachingStaffGender: statsRes.data.nonTeachingStaffGender || { ...emptyGenderCounts }
                 });
 
                 if (settingsRes.data?.schoolName) {
@@ -155,6 +176,12 @@ const DashboardHome = () => {
             { label: 'Available Balance · All Time', value: availableBalance === null ? '—' : `₵${Number(availableBalance).toLocaleString()}`, icon: <Wallet size={22}/>, bg: 'var(--theme-accent-soft)', border: goldColor }
         ] : [])
     ];
+    const demographicGroups = [
+        { label: 'Applicants', total: data.totalApplicants, successful: data.successfulApplicants, genders: data.applicantGender },
+        { label: 'Students', total: data.totalStudents, genders: data.studentGender },
+        { label: 'Teaching Staff', total: data.totalTeachingStaff, genders: data.teachingStaffGender },
+        { label: 'Non-Teaching Staff', total: data.totalNonTeachingStaff, genders: data.nonTeachingStaffGender }
+    ];
 
     return (
         <div className="animate__animated animate__fadeIn p-3 text-start">
@@ -185,6 +212,31 @@ const DashboardHome = () => {
                                 </div>
                             </div>
                         </div>
+                    </div>
+                ))}
+            </div>
+
+            <div className="row g-3 mb-4">
+                {demographicGroups.map(group => (
+                    <div className="col-md-6 col-xl-3" key={group.label}>
+                        <section className="card border-0 shadow-sm rounded-4 p-3 bg-white h-100" aria-label={`${group.label} by gender`}>
+                            <div className="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 className="fw-bold mb-1">{group.label}</h5>
+                                    <div className="small text-muted">Total: <strong>{group.total}</strong></div>
+                                </div>
+                                {group.successful !== undefined && (
+                                    <span className="badge text-bg-success">{group.successful} successful (enrolled)</span>
+                                )}
+                            </div>
+                            <div className="d-grid gap-2 small">
+                                <div className="d-flex justify-content-between"><span>Male</span><strong>{group.genders.male}</strong></div>
+                                <div className="d-flex justify-content-between"><span>Female</span><strong>{group.genders.female}</strong></div>
+                                <div className="d-flex justify-content-between"><span>Other</span><strong>{group.genders.other}</strong></div>
+                                <div className="d-flex justify-content-between"><span>Prefer not to say</span><strong>{group.genders.preferNotToSay}</strong></div>
+                                <div className="d-flex justify-content-between text-muted"><span>Not specified</span><strong>{group.genders.unspecified}</strong></div>
+                            </div>
+                        </section>
                     </div>
                 ))}
             </div>
