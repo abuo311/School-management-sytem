@@ -9,6 +9,7 @@ import java.time.LocalDate;
 
 public record AdmissionApplicationRequest(
         @NotBlank @Size(max = 120) String studentName,
+        @Size(max = 2800000) String profilePhoto,
         @NotNull @PastOrPresent LocalDate dateOfBirth,
         @NotBlank @Size(max = 100) String classApplyingFor,
         @Size(max = 150) String previousSchool,

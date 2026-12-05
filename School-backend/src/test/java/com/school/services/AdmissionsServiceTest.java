@@ -93,6 +93,7 @@ class AdmissionsServiceTest {
 
         var application = service.createApplication("parent@example.com", new AdmissionApplicationRequest(
                 "Learner Name",
+                null,
                 LocalDate.of(2018, 1, 15),
                 "GRADE 1",
                 null,
@@ -278,6 +279,7 @@ class AdmissionsServiceTest {
     void enrollmentRequiresExamPassAndCreatesAStudentRecord() {
         AdmissionApplication application = pendingApplication();
         application.setStatus("EXAM_PASSED");
+        application.setProfilePhoto("data:image/jpeg;base64,/9j/AA==");
         Student enrolledStudent = new Student();
         enrolledStudent.setAdmissionNumber("PPS-0001");
         when(applicationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(application));
@@ -288,12 +290,38 @@ class AdmissionsServiceTest {
 
         assertEquals("ENROLLED", result.status());
         assertEquals("PPS-0001", result.studentAdmissionNumber());
+        assertEquals("data:image/jpeg;base64,/9j/AA==", result.profilePhoto());
+        assertTrue(application.getEnrolledAt() != null);
         assertEquals(enrolledStudent, application.getEnrolledStudent());
         verify(studentService).saveStudent(org.mockito.ArgumentMatchers.argThat(student ->
                 "Learner".equals(student.getFirstName())
                         && "Name".equals(student.getLastName())
+                        && "data:image/jpeg;base64,/9j/AA==".equals(student.getStudentPhoto())
                         && "parent@example.com".equals(student.getParentEmail())
                         && "0240000000".equals(student.getParentContact())));
+    }
+
+    @Test
+    void rejectsProfilePhotoWhoseDataDoesNotMatchItsDeclaredImageType() {
+        User applicant = new User();
+        applicant.setUsername("parent@example.com");
+        applicant.setRole(Role.APPLICANT);
+        when(userRepository.findByUsername("parent@example.com")).thenReturn(Optional.of(applicant));
+        when(classRepository.findAllByOrderByClassNameAsc()).thenReturn(List.of());
+
+        AdmissionApplicationRequest request = new AdmissionApplicationRequest(
+                "Learner Name",
+                "data:image/png;base64,/9j/AA==",
+                LocalDate.of(2018, 1, 15),
+                "GRADE 1",
+                null,
+                "Parent Name",
+                "0240000000",
+                "Parent",
+                null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createApplication("parent@example.com", request));
     }
 
     @Test

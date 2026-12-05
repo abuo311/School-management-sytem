@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -39,6 +40,10 @@ public class AdmissionApplication {
 
     @Column(nullable = false, length = 120)
     private String studentName;
+
+    @Lob
+    @Column(name = "profile_photo", columnDefinition = "LONGTEXT")
+    private String profilePhoto;
 
     @Column(nullable = false)
     private LocalDate dateOfBirth;
@@ -89,4 +94,5 @@ public class AdmissionApplication {
     private LocalDateTime createdAt;
 
     private LocalDateTime paidAt;
+    private LocalDateTime enrolledAt;
 }

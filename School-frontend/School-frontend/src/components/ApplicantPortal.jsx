@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, CreditCard, LogOut, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CreditCard, Download, FileText, LogOut, ShieldCheck } from 'lucide-react';
+import jsPDF from 'jspdf';
 import API from '../services/api';
 import PoweredBy from './PoweredBy';
 import '../styles/Admissions.css';
 
 const initialApplication = {
     studentName: '',
+    profilePhoto: '',
     dateOfBirth: '',
     classApplyingFor: '',
     previousSchool: '',
@@ -14,6 +16,68 @@ const initialApplication = {
     guardianPhone: '',
     guardianRelationship: '',
     notes: ''
+};
+
+const downloadApplicationLetter = (application, school, isAdmissionLetter = false) => {
+    const pdf = new jsPDF();
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const schoolName = school?.schoolName || 'School';
+    const issueDate = isAdmissionLetter
+        ? application.enrolledAt || new Date().toISOString()
+        : application.paidAt;
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(18);
+    pdf.text(schoolName, 20, 25);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(10);
+    let headerY = 32;
+    [school?.address, school?.phone, school?.email].filter(Boolean).forEach(detail => {
+        pdf.text(String(detail), 20, headerY);
+        headerY += 5;
+    });
+
+    if (application.profilePhoto) {
+        const format = application.profilePhoto.startsWith('data:image/png;') ? 'PNG' : 'JPEG';
+        pdf.addImage(application.profilePhoto, format, pageWidth - 48, 18, 28, 32);
+    }
+
+    pdf.setDrawColor(31, 83, 61);
+    pdf.line(20, 53, pageWidth - 20, 53);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(16);
+    pdf.text(isAdmissionLetter ? 'ADMISSION LETTER' : 'APPLICATION ACKNOWLEDGEMENT', pageWidth / 2, 67, { align: 'center' });
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(11);
+    pdf.text(`Date: ${new Date(issueDate).toLocaleDateString()}`, 20, 82);
+    pdf.text(`Application reference: ${application.applicationReference}`, 20, 90);
+
+    let y = 108;
+    const addParagraph = text => {
+        const lines = pdf.splitTextToSize(text, pageWidth - 40);
+        pdf.text(lines, 20, y);
+        y += lines.length * 7 + 7;
+    };
+
+    addParagraph(`Dear ${application.guardianName},`);
+    if (isAdmissionLetter) {
+        addParagraph(`We are pleased to confirm that ${application.studentName} has been admitted to ${schoolName} and enrolled in ${application.classApplyingFor}.`);
+        addParagraph(`The learner's admission number is ${application.studentAdmissionNumber}. Please quote this number in future communication with the school.`);
+    } else {
+        addParagraph(`This letter acknowledges receipt of the application for ${application.studentName} seeking admission to ${application.classApplyingFor}. The application fee has been confirmed and the application is now with the school for review.`);
+    }
+    if (school?.academicYear) addParagraph(`Academic year: ${school.academicYear}${school.currentTerm ? ` · ${school.currentTerm}` : ''}.`);
+    addParagraph('Thank you for choosing our school. Please contact the school if you need further information.');
+    y += 7;
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('Yours faithfully,', 20, y);
+    y += 14;
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(school?.headMasterName || 'Head of School', 20, y);
+    pdf.text('Head of School', 20, y + 6);
+
+    const safeName = application.studentName.replace(/[^a-z0-9]+/gi, '_');
+    pdf.save(`${isAdmissionLetter ? 'Admission' : 'Application'}_Letter_${safeName}.pdf`);
 };
 
 const ApplicantPortal = () => {
@@ -140,6 +204,29 @@ const ApplicantPortal = () => {
         }
     };
 
+    const handleProfilePhotoChange = (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            setError('Choose a JPEG or PNG profile photo.');
+            event.target.value = '';
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            setError('Profile photo must be no larger than 2 MB.');
+            event.target.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            setForm(current => ({ ...current, profilePhoto: String(reader.result || '') }));
+            setError('');
+        };
+        reader.onerror = () => setError('The profile photo could not be read. Please choose another image.');
+        reader.readAsDataURL(file);
+    };
+
     const statusText = application?.status?.replaceAll('_', ' ').toLowerCase();
     const feeAmount = application?.applicationFee ?? school?.applicationFee;
     const fee = feeAmount == null
@@ -176,6 +263,18 @@ const ApplicantPortal = () => {
                 {error && <div className="alert alert-danger" role="alert">{error}</div>}
                 {schoolWarning && <div className="alert alert-warning" role="alert">{schoolWarning}</div>}
                 {paymentMessage && <div className={`alert ${application?.status !== 'PENDING_PAYMENT' ? 'alert-success' : 'alert-warning'}`} role="status">{paymentMessage}</div>}
+                {application?.paidAt && (
+                    <div className="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" className="btn btn-outline-primary" onClick={() => downloadApplicationLetter(application, school)}>
+                            <FileText size={16} className="me-2" />Download application letter <Download size={15} className="ms-1" />
+                        </button>
+                        {application.status === 'ENROLLED' && (
+                            <button type="button" className="btn btn-success" onClick={() => downloadApplicationLetter(application, school, true)}>
+                                <FileText size={16} className="me-2" />Download admission letter <Download size={15} className="ms-1" />
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {applications.length > 1 && (
                     <div className="d-flex flex-wrap gap-2 mb-3" aria-label="Your ward applications">
@@ -265,6 +364,15 @@ const ApplicantPortal = () => {
                             <label>Learner's full name<input className="form-control" value={form.studentName} onChange={event => setForm({ ...form, studentName: event.target.value })} required maxLength={120} /></label>
                             <label>Date of birth<input className="form-control" type="date" value={form.dateOfBirth} onChange={event => setForm({ ...form, dateOfBirth: event.target.value })} required max={new Date().toISOString().slice(0, 10)} /></label>
                         </div>
+                        <label>Profile picture <span className="text-muted">(optional, JPEG or PNG, up to 2 MB)</span>
+                            <input className="form-control" type="file" accept="image/jpeg,image/png" onChange={handleProfilePhotoChange} />
+                        </label>
+                        {form.profilePhoto && (
+                            <div className="d-flex align-items-center gap-3">
+                                <img src={form.profilePhoto} alt="Learner profile preview" style={{ width: 88, height: 104, objectFit: 'cover', borderRadius: 8 }} />
+                                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setForm(current => ({ ...current, profilePhoto: '' }))}>Remove photo</button>
+                            </div>
+                        )}
                         <div className="admissions-form-row">
                             <label>Class applying for
                                 {school?.classes?.length ? (

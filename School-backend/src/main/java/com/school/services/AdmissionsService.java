@@ -31,6 +31,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Base64;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -41,6 +42,8 @@ import java.util.UUID;
 @Service
 public class AdmissionsService {
     private static final BigDecimal ENTRANCE_EXAM_PASS_MARK = new BigDecimal("50.00");
+    private static final int MAX_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
+    private static final String PROFILE_PHOTO_PREFIX = "data:image/";
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -173,6 +176,7 @@ public class AdmissionsService {
         application.setApplicationReference("ADM-" + UUID.randomUUID());
         application.setApplicant(applicant);
         application.setStudentName(request.studentName().trim());
+        application.setProfilePhoto(validateProfilePhoto(request.profilePhoto()));
         application.setDateOfBirth(request.dateOfBirth());
         application.setClassApplyingFor(requestedClass);
         application.setPreviousSchool(normalizeOptional(request.previousSchool()));
@@ -414,6 +418,7 @@ public class AdmissionsService {
         student.setFirstName(nameParts[0]);
         student.setLastName(nameParts.length > 1 ? nameParts[1] : "");
         student.setDateOfBirth(application.getDateOfBirth());
+        student.setStudentPhoto(application.getProfilePhoto());
         student.setParentName(application.getGuardianName());
         student.setParentEmail(application.getApplicant().getUsername());
         student.setParentContact(application.getGuardianPhone());
@@ -428,6 +433,7 @@ public class AdmissionsService {
         Student enrolledStudent = studentService.saveStudent(student);
         application.setEnrolledStudent(enrolledStudent);
         application.setStatus("ENROLLED");
+        application.setEnrolledAt(LocalDateTime.now());
         return toDto(applicationRepository.save(application));
     }
 
@@ -510,12 +516,61 @@ public class AdmissionsService {
         return value.trim();
     }
 
+    private static String validateProfilePhoto(String profilePhoto) {
+        if (profilePhoto == null || profilePhoto.isBlank()) {
+            return null;
+        }
+
+        String photo = profilePhoto.trim();
+        int comma = photo.indexOf(',');
+        if (!photo.startsWith(PROFILE_PHOTO_PREFIX) || comma < 0
+                || photo.length() > 2_800_000) {
+            throw new IllegalArgumentException("Profile photo must be a JPEG or PNG image no larger than 2 MB.");
+        }
+        String metadata = photo.substring(0, comma);
+        String encodedImage = photo.substring(comma + 1);
+        if (!("data:image/jpeg;base64".equals(metadata) || "data:image/png;base64".equals(metadata))) {
+            throw new IllegalArgumentException("Profile photo must be a JPEG or PNG image no larger than 2 MB.");
+        }
+
+        byte[] imageBytes;
+        try {
+            imageBytes = Base64.getDecoder().decode(encodedImage);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Profile photo data is invalid.", exception);
+        }
+        if (imageBytes.length == 0 || imageBytes.length > MAX_PROFILE_PHOTO_BYTES) {
+            throw new IllegalArgumentException("Profile photo must be no larger than 2 MB.");
+        }
+
+        boolean validJpeg = "data:image/jpeg;base64".equals(metadata)
+                && imageBytes.length >= 3
+                && (imageBytes[0] & 0xFF) == 0xFF
+                && (imageBytes[1] & 0xFF) == 0xD8
+                && (imageBytes[2] & 0xFF) == 0xFF;
+        boolean validPng = "data:image/png;base64".equals(metadata)
+                && imageBytes.length >= 8
+                && (imageBytes[0] & 0xFF) == 0x89
+                && imageBytes[1] == 0x50
+                && imageBytes[2] == 0x4E
+                && imageBytes[3] == 0x47
+                && imageBytes[4] == 0x0D
+                && imageBytes[5] == 0x0A
+                && imageBytes[6] == 0x1A
+                && imageBytes[7] == 0x0A;
+        if (!validJpeg && !validPng) {
+            throw new IllegalArgumentException("Profile photo content does not match its image format.");
+        }
+        return photo;
+    }
+
     private AdmissionApplicationDto toDto(AdmissionApplication application) {
         return new AdmissionApplicationDto(
                 application.getId(),
                 application.getApplicationReference(),
                 application.getApplicant().getUsername(),
                 application.getStudentName(),
+                application.getProfilePhoto(),
                 application.getDateOfBirth(),
                 application.getClassApplyingFor(),
                 application.getPreviousSchool(),
@@ -529,6 +584,7 @@ public class AdmissionsService {
                 application.getStatus(),
                 application.getCreatedAt(),
                 application.getPaidAt(),
+                application.getEnrolledAt(),
                 application.getEntranceExamScore(),
                 application.getEnrolledStudent() == null
                         ? null

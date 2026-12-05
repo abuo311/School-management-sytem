@@ -308,10 +308,20 @@ const AdmissionsAdmin = () => {
                             <div className="col-12" key={application.id}>
                                 <article className="card border-0 shadow-sm rounded-4 p-3 p-md-4">
                                     <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
-                                        <div>
+                                        <div className="d-flex align-items-center gap-3">
+                                            {application.profilePhoto && (
+                                                <img
+                                                    src={application.profilePhoto}
+                                                    alt={`${application.studentName} profile`}
+                                                    className="rounded border"
+                                                    style={{ width: 76, height: 90, objectFit: 'cover' }}
+                                                />
+                                            )}
+                                            <div>
                                             <span className="badge text-bg-light border mb-2">{application.applicationReference}</span>
                                             <h2 className="h5 fw-bold mb-1">{application.studentName}</h2>
                                             <p className="text-muted small mb-0">{application.classApplyingFor} · Born {formatDate(application.dateOfBirth)} · Applied {formatDate(application.createdAt)}</p>
+                                            </div>
                                         </div>
                                         <div className="text-md-end">
                                             <span className={`badge ${['SUBMITTED', 'EXAM_PASSED', 'ENROLLED'].includes(application.status) ? 'text-bg-success' : application.status === 'PENDING_PAYMENT' ? 'text-bg-warning' : application.status === 'EXAM_FAILED' || application.status === 'DECLINED' ? 'text-bg-danger' : 'text-bg-secondary'}`}>
