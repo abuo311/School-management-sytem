@@ -81,6 +81,11 @@ public class SchoolSettings {
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     @JoinColumn(name = "settings_id")
     private List<StaffRemarkData> staffRemarks = new ArrayList<>();
+
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    @JoinColumn(name = "settings_id")
+    @OrderColumn(name = "display_order")
+    private List<SchoolActivityData> activities = new ArrayList<>();
 }
 
 // Fixed: Promoted from @Embeddable to @Entity to satisfy the cloud MySQL

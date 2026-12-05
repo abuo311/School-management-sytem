@@ -200,6 +200,9 @@ const DashboardLayout = () => {
                     transition: background 0.25s ease;
                 }
                 .main-content .top-navbar {
+                    position: sticky;
+                    top: 0;
+                    z-index: 1020;
                     background: color-mix(in srgb, ${goldColor} 3%, #ffffff) !important;
                     border-bottom: 2px solid ${goldColor}44;
                 }

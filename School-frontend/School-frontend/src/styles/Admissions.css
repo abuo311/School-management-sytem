@@ -9,6 +9,9 @@
 }
 
 .admissions-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
     min-height: 76px;
     padding: 0 clamp(20px, 7vw, 100px);
     display: flex;
@@ -17,6 +20,11 @@
     gap: 24px;
     background: #fff;
     border-bottom: 1px solid #e8e9e2;
+    box-shadow: 0 4px 16px rgba(20, 37, 30, .06);
+}
+
+.admissions-page section[id] {
+    scroll-margin-top: 88px;
 }
 
 .admissions-brand {
@@ -291,6 +299,49 @@
     font-size: 1rem;
     line-height: 1.55;
     overflow-wrap: anywhere;
+}
+
+.admissions-activities {
+    background: #f0f3ed;
+}
+
+.admissions-activities-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 18px;
+}
+
+.admissions-activity-card {
+    overflow: hidden;
+    border: 1px solid #e2e8df;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(20, 37, 30, .07);
+}
+
+.admissions-activity-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    background: #e8ebe4;
+}
+
+.admissions-activity-card-content {
+    padding: 21px;
+}
+
+.admissions-activity-card h3 {
+    margin: 0 0 9px;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.admissions-activity-card p {
+    margin: 0;
+    color: var(--admissions-muted);
+    line-height: 1.6;
+    white-space: pre-line;
 }
 
 .admissions-plans {
@@ -780,8 +831,7 @@
 
 @media (max-width: 1024px) {
     .admissions-nav {
-        position: relative;
-        z-index: 20;
+        z-index: 1000;
     }
 
     .admissions-nav nav {

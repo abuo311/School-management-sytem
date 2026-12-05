@@ -173,6 +173,9 @@ const AdmissionsPage = () => {
                 <nav id="admissions-navigation-links" className={navigationOpen ? 'is-open' : ''} aria-label="Admissions navigation">
                     <a href="#top" onClick={() => setNavigationOpen(false)}>Home</a>
                     <a href="#about" onClick={() => setNavigationOpen(false)}>About us</a>
+                    {school?.activities?.length > 0 && (
+                        <a href="#activities" onClick={() => setNavigationOpen(false)}>Activities</a>
+                    )}
                     <a href="#plans" onClick={() => setNavigationOpen(false)}>Plans</a>
                     <a href="#enquiry" onClick={() => setNavigationOpen(false)}>Enquiries</a>
                     <a href="#account" onClick={() => setNavigationOpen(false)}>Apply</a>
@@ -244,6 +247,29 @@ const AdmissionsPage = () => {
                     </div>
                 )}
             </section>
+
+            {school?.activities?.length > 0 && (
+                <section id="activities" className="admissions-activities admissions-section">
+                    <div className="admissions-section-heading">
+                        <span className="admissions-eyebrow">Life at our school</span>
+                        <h2>Activities and events.</h2>
+                        <p>Explore some of the activities our school community takes part in.</p>
+                    </div>
+                    <div className="admissions-activities-grid">
+                        {school.activities.map((activity, index) => (
+                            <article className="admissions-activity-card" key={`${activity.title}-${index}`}>
+                                {activity.imageUrl && (
+                                    <img src={activity.imageUrl} alt="" className="admissions-activity-image" />
+                                )}
+                                <div className="admissions-activity-card-content">
+                                    <h3>{activity.title}</h3>
+                                    {activity.description && <p>{activity.description}</p>}
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+            )}
 
             <section id="plans" className="admissions-plans admissions-section">
                 <div className="admissions-section-heading">

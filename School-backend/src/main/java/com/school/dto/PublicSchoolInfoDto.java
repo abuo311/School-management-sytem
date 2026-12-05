@@ -19,5 +19,6 @@ public record PublicSchoolInfoDto(
         String applicationBackgroundUrl,
         List<String> classes,
         BigDecimal applicationFee,
-        String currency) {
+        String currency,
+        List<PublicSchoolActivityDto> activities) {
 }

@@ -1,6 +1,7 @@
 package com.school.controllers;
 
 import com.school.entities.SchoolSettings;
+import com.school.entities.SchoolActivityData;
 import com.school.dto.SchoolBrandingDto;
 import com.school.repositories.SettingsRepository;
 import com.school.services.SchoolBrandingService;
@@ -14,10 +15,12 @@ import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/settings")
@@ -65,6 +68,7 @@ public class SettingsController {
                 validateBackgroundImage(settings.getEnquiryBackgroundUrl(), "Enquiries section background"));
         settings.setApplicationBackgroundUrl(
                 validateBackgroundImage(settings.getApplicationBackgroundUrl(), "Application background"));
+        normalizeActivities(settings.getActivities());
         if (settings.getApplicationFee() != null) {
             settings.setApplicationFee(validateApplicationFee(settings.getApplicationFee()));
         }
@@ -140,6 +144,11 @@ public class SettingsController {
                 existing.getStaffRemarks().addAll(settings.getStaffRemarks()); // Adds new entries
             }
 
+            existing.getActivities().clear();
+            if (settings.getActivities() != null) {
+                existing.getActivities().addAll(settings.getActivities());
+            }
+
             return settingsRepository.save(existing);
         } else {
             // Very first time setup
@@ -150,7 +159,32 @@ public class SettingsController {
             settings.setStudentIdPrefix(settings.getStudentIdPrefix() == null
                     ? deriveStudentIdPrefix(settings.getSchoolName())
                     : validateStudentIdPrefix(settings.getStudentIdPrefix()));
+            if (settings.getActivities() == null) {
+                settings.setActivities(new ArrayList<>());
+            }
             return settingsRepository.save(settings);
+        }
+    }
+
+    private void normalizeActivities(List<SchoolActivityData> activities) {
+        if (activities == null) {
+            return;
+        }
+        for (SchoolActivityData activity : activities) {
+            if (activity == null || activity.getTitle() == null || activity.getTitle().isBlank()
+                    || activity.getTitle().trim().length() > 120) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Each school activity must have a title of 1 to 120 characters.");
+            }
+            if (activity.getDescription() != null && activity.getDescription().length() > 1500) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "School activity descriptions must be 1,500 characters or fewer.");
+            }
+            activity.setTitle(activity.getTitle().trim());
+            activity.setDescription(activity.getDescription() == null || activity.getDescription().isBlank()
+                    ? null
+                    : activity.getDescription().trim());
+            activity.setImageUrl(validateBackgroundImage(activity.getImageUrl(), "School activity image"));
         }
     }
 

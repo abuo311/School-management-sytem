@@ -79,6 +79,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/admissions/admin/**")
                                 .hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/subscription/plans").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/subscription/plans").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/subscription/status").authenticated()
                         .requestMatchers("/api/subscription/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/paystack/status").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER", "BURSAR")

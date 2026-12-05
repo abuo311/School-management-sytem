@@ -5,6 +5,7 @@ import com.school.entities.AdmissionApplication;
 import com.school.entities.AdmissionPayment;
 import com.school.entities.Role;
 import com.school.entities.SchoolSettings;
+import com.school.entities.SchoolActivityData;
 import com.school.entities.Student;
 import com.school.entities.User;
 import com.school.dto.AdmissionApplicationRequest;
@@ -105,6 +106,25 @@ class AdmissionsServiceTest {
 
         assertEquals(new BigDecimal("375.50"), application.applicationFee());
         assertEquals(new BigDecimal("375.50"), service.getPublicSchoolInfo().applicationFee());
+    }
+
+    @Test
+    void includesConfiguredActivitiesInPublicSchoolInformation() {
+        SchoolActivityData activity = new SchoolActivityData();
+        activity.setTitle("Cultural Day");
+        activity.setDescription("Celebrating our school community.");
+        activity.setImageUrl("data:image/jpeg;base64,/9j/2Q==");
+        SchoolSettings settings = new SchoolSettings();
+        settings.setActivities(List.of(activity));
+        when(settingsRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(settings));
+        when(classRepository.findAllByOrderByClassNameAsc()).thenReturn(List.of());
+
+        var publicInfo = service.getPublicSchoolInfo();
+
+        assertEquals(1, publicInfo.activities().size());
+        assertEquals("Cultural Day", publicInfo.activities().get(0).title());
+        assertEquals("Celebrating our school community.", publicInfo.activities().get(0).description());
+        assertEquals("data:image/jpeg;base64,/9j/2Q==", publicInfo.activities().get(0).imageUrl());
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.school.dto.AdmissionApplicationRequest;
 import com.school.dto.AdmissionEnquiryDto;
 import com.school.dto.AdmissionEnquiryRequest;
 import com.school.dto.PaystackInitializeResponse;
+import com.school.dto.PublicSchoolActivityDto;
 import com.school.dto.PublicSchoolInfoDto;
 import com.school.entities.AdmissionApplication;
 import com.school.entities.AdmissionEnquiry;
@@ -144,7 +145,16 @@ public class AdmissionsService {
                 settings.getApplicationBackgroundUrl(),
                 classes,
                 effectiveApplicationFee(settings),
-                currency);
+                currency,
+                settings.getActivities() == null
+                        ? List.of()
+                        : settings.getActivities().stream()
+                                .filter(activity -> activity.getTitle() != null && !activity.getTitle().isBlank())
+                                .map(activity -> new PublicSchoolActivityDto(
+                                        activity.getTitle(),
+                                        activity.getDescription(),
+                                        activity.getImageUrl()))
+                                .toList());
     }
 
     @Transactional
