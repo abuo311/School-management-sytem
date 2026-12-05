@@ -1,0 +1,85 @@
+@media (prefers-reduced-motion: no-preference) {
+    .btn:not(:disabled),
+    button:not(:disabled) {
+        transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+    }
+
+    .btn:not(:disabled):hover,
+    button:not(:disabled):hover {
+        transform: translateY(-1px);
+        filter: brightness(1.03);
+    }
+
+    .btn:not(:disabled):active,
+    button:not(:disabled):active {
+        transform: translateY(0) scale(0.98);
+    }
+
+    .menu-item,
+    .learning-course-card,
+    .admissions-hero-card,
+    .admissions-info-card {
+        transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+    }
+
+    .menu-item:hover {
+        transform: translateX(3px);
+    }
+
+    .learning-course-card:hover,
+    .admissions-hero-card:hover,
+    .admissions-info-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.12);
+    }
+
+    .main-content .content-body > :only-child,
+    .login-page-container,
+    .admissions-page,
+    .applicant-content {
+        animation: app-content-enter 360ms ease-out both;
+    }
+
+    .admissions-info-card {
+        animation: app-content-enter 420ms ease-out both;
+    }
+
+    .admissions-info-card:nth-child(2) {
+        animation-delay: 50ms;
+    }
+
+    .admissions-info-card:nth-child(3) {
+        animation-delay: 100ms;
+    }
+}
+
+@keyframes app-content-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn,
+    button,
+    .menu-item,
+    .learning-course-card,
+    .admissions-hero-card,
+    .admissions-info-card {
+        transition: none !important;
+    }
+
+    .main-content .content-body > :only-child,
+    .login-page-container,
+    .admissions-page,
+    .applicant-content,
+    .admissions-info-card {
+        animation: none !important;
+    }
+}

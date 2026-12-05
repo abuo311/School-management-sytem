@@ -6,6 +6,7 @@ import { getSchoolTheme } from './theme';
 // MUST include the JS bundle for modals to work
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import './styles/Motion.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
