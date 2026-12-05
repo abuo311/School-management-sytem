@@ -1,11 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { Bold, GitBranch, Italic, List, ListOrdered, Underline } from 'lucide-react';
+import {
+    AlignJustify, AlignLeft, AlignRight, Bold, GitBranch, Italic, List, ListOrdered, Underline
+} from 'lucide-react';
 
 const allowedTags = new Set([
     'P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI',
     'H2', 'H3', 'BLOCKQUOTE', 'SUB', 'SUP', 'SPAN'
 ]);
 const allowedClasses = new Set(['lms-diagram', 'lms-diagram-node', 'lms-diagram-arrow', 'lms-equation']);
+const allowedTextAlignments = new Set(['left', 'right', 'justify']);
 const removedTags = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'VIDEO', 'AUDIO']);
 
 export const sanitizeLessonContent = html => {
@@ -16,8 +19,14 @@ export const sanitizeLessonContent = html => {
         const fragment = document.createDocumentFragment();
         if (node.nodeType !== Node.ELEMENT_NODE || removedTags.has(node.tagName)) return fragment;
         const target = allowedTags.has(node.tagName) ? parsed.createElement(node.tagName.toLowerCase()) : fragment;
-        if (target !== fragment && allowedClasses.has(node.getAttribute('class'))) {
-            target.className = node.getAttribute('class');
+        if (target !== fragment) {
+            if (allowedClasses.has(node.getAttribute('class'))) {
+                target.className = node.getAttribute('class');
+            }
+            const textAlignment = (node.style.textAlign || node.getAttribute('align') || '').toLowerCase();
+            if (allowedTextAlignments.has(textAlignment)) {
+                target.style.textAlign = textAlignment;
+            }
         }
         Array.from(node.childNodes).forEach(child => target.appendChild(cleanNode(child)));
         return target;
@@ -69,6 +78,12 @@ const LessonContentEditor = ({ value, onChange }) => {
                     onMouseDown={event => event.preventDefault()} onClick={() => applyCommand('italic')}><Italic size={15} /></button>
                 <button type="button" className="btn btn-sm btn-outline-secondary" title="Underline" aria-label="Underline"
                     onMouseDown={event => event.preventDefault()} onClick={() => applyCommand('underline')}><Underline size={15} /></button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" title="Align left" aria-label="Align left"
+                    onMouseDown={event => event.preventDefault()} onClick={() => applyCommand('justifyLeft')}><AlignLeft size={15} /></button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" title="Align right" aria-label="Align right"
+                    onMouseDown={event => event.preventDefault()} onClick={() => applyCommand('justifyRight')}><AlignRight size={15} /></button>
+                <button type="button" className="btn btn-sm btn-outline-secondary" title="Justify" aria-label="Justify"
+                    onMouseDown={event => event.preventDefault()} onClick={() => applyCommand('justifyFull')}><AlignJustify size={15} /></button>
                 <button type="button" className="btn btn-sm btn-outline-secondary" title="Subscript" aria-label="Subscript"
                     onMouseDown={event => event.preventDefault()} onClick={() => applyCommand('subscript')}>x<sub>2</sub></button>
                 <button type="button" className="btn btn-sm btn-outline-secondary" title="Superscript" aria-label="Superscript"

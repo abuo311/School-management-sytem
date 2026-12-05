@@ -687,13 +687,13 @@ const LearningHub = () => {
                                                 <span className="learning-lesson-number">
                                                     {lesson.completed ? <CheckCircle2 size={20} /> : isStudent ? <Circle size={20} /> : index + 1}
                                                 </span>
-                                                <span className="learning-lesson-label text-start">
+                                                <span className="text-start">
                                                     <strong>{lesson.title}</strong>
                                                     <small>{lesson.videoUrl ? 'Video lesson' : lesson.resourceUrl ? 'Reading material' : 'Lesson notes'}</small>
                                                 </span>
                                             </button>
                                             {canManage && (
-                                                <div className="learning-lesson-actions">
+                                                <div className="d-flex gap-1">
                                                     <button className="btn btn-sm btn-light" title="Edit lesson" onClick={() => openLessonEditor(lesson)}>
                                                         <Save size={14} />
                                                     </button>
