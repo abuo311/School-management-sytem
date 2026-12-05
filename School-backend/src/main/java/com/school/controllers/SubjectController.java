@@ -1,9 +1,10 @@
 package com.school.controllers;
 
 import com.school.entities.Subject;
-import com.school.entities.User; // Ensure this is imported
+import com.school.entities.Role;
+import com.school.entities.User;
 import com.school.repositories.SubjectRepository;
-import com.school.repositories.UserRepository; // You'll need this to find the user
+import com.school.repositories.UserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,7 +17,7 @@ import java.util.Map;
 public class SubjectController {
 
     private final SubjectRepository subjectRepository;
-    private final UserRepository userRepository; // Added UserRepository
+    private final UserRepository userRepository;
 
     public SubjectController(SubjectRepository subjectRepository, UserRepository userRepository) {
         this.subjectRepository = subjectRepository;
@@ -45,7 +46,11 @@ public class SubjectController {
         subject.setCategory(category);
 
         if (userId != null) {
-            userRepository.findById(userId).ifPresent(subject::setUser);
+            try {
+                subject.setUser(findTeacherById(userId));
+            } catch (IllegalArgumentException exception) {
+                return ResponseEntity.badRequest().body(exception.getMessage());
+            }
         }
 
         return ResponseEntity.ok(subjectRepository.save(subject));
@@ -58,12 +63,15 @@ public class SubjectController {
             subject.setSubjectCode((String) payload.get("subjectCode"));
             subject.setCategory((String) payload.get("category"));
 
-            // Update assigned staff
             if (payload.get("userId") != null) {
                 Long userId = Long.valueOf(payload.get("userId").toString());
-                userRepository.findById(userId).ifPresent(subject::setUser);
+                try {
+                    subject.setUser(findTeacherById(userId));
+                } catch (IllegalArgumentException exception) {
+                    return ResponseEntity.badRequest().body(exception.getMessage());
+                }
             } else {
-                subject.setUser(null); // Unassign if no ID is sent
+                subject.setUser(null);
             }
 
             subjectRepository.save(subject);
@@ -79,5 +87,11 @@ public class SubjectController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Could not delete subject");
         }
+    }
+
+    private User findTeacherById(Long userId) {
+        return userRepository.findById(userId)
+                .filter(user -> user.getRole() == Role.TEACHER)
+                .orElseThrow(() -> new IllegalArgumentException("Only teacher accounts can be assigned to subjects."));
     }
 }

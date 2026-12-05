@@ -4,9 +4,8 @@ import API from '../services/api';
 
 const SubjectManagement = () => {
     const [subjects, setSubjects] = useState([]);
-    const [users, setUsers] = useState([]); // NEW: State for staff/users
+    const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(true);
-    // NEW: Added userId to the subject object
     const [newSubject, setNewSubject] = useState({ name: '', subjectCode: '', category: 'Core', userId: '' });
     const [searchTerm, setSearchTerm] = useState('');
     const [isEditing, setIsEditing] = useState(false);
@@ -14,7 +13,7 @@ const SubjectManagement = () => {
 
     useEffect(() => {
         fetchSubjects();
-        fetchUsers(); // NEW: Fetch users on mount
+        fetchTeachers();
     }, []);
 
     const fetchSubjects = async () => {
@@ -27,13 +26,12 @@ const SubjectManagement = () => {
         }
     };
 
-    // NEW: Fetch users from your API
-    const fetchUsers = async () => {
+    const fetchTeachers = async () => {
         try {
-            const res = await API.get('/users'); // Ensure this endpoint exists
-            setUsers(res.data);
+            const res = await API.get('/users');
+            setTeachers((Array.isArray(res.data) ? res.data : []).filter(user => user.role === 'TEACHER'));
         } catch (err) {
-            console.error("Error fetching users", err);
+            console.error("Error fetching teachers", err);
         }
     };
 
@@ -59,7 +57,7 @@ const SubjectManagement = () => {
             name: subject.name,
             subjectCode: subject.subjectCode,
             category: subject.category,
-            userId: subject.user?.id || '' // Link existing staff if present
+            userId: subject.user?.role === 'TEACHER' ? subject.user.id : ''
         });
     };
 
@@ -125,9 +123,8 @@ const SubjectManagement = () => {
                                 />
                             </div>
 
-                            {/* NEW: Staff Selection Dropdown */}
                             <div className="mb-3">
-                                <label className="form-label small fw-bold">Assign Staff</label>
+                                <label className="form-label small fw-bold">Assign Teacher</label>
                                 <div className="input-group">
                                     <span className="input-group-text bg-white"><User size={16}/></span>
                                     <select
@@ -136,10 +133,10 @@ const SubjectManagement = () => {
                                         onChange={(e) => setNewSubject({...newSubject, userId: e.target.value})}
                                         required
                                     >
-                                        <option value="">Select Staff Member</option>
-                                        {users.map(user => (
-                                            <option key={user.id} value={user.id}>
-                                                {user.username} {/* Change to user.name if applicable */}
+                                        <option value="">Select a Teacher</option>
+                                        {teachers.map(teacher => (
+                                            <option key={teacher.id} value={teacher.id}>
+                                                {teacher.fullName || teacher.username}
                                             </option>
                                         ))}
                                     </select>
@@ -175,7 +172,7 @@ const SubjectManagement = () => {
                                     <tr>
                                         <th className="ps-4">Code</th>
                                         <th>Name</th>
-                                        <th>Assigned Staff</th> {/* NEW Column */}
+                                        <th>Assigned Teacher</th>
                                         <th>Category</th>
                                         <th className="text-end pe-4">Actions</th>
                                     </tr>
@@ -186,9 +183,8 @@ const SubjectManagement = () => {
                                             <td className="ps-4"><code className="text-primary fw-bold">{subject.subjectCode}</code></td>
                                             <td className="fw-bold">{subject.name}</td>
                                             <td>
-                                                {/* Display assigned user name */}
                                                 <small className="text-muted">
-                                                    {subject.user ? subject.user.username : 'Unassigned'}
+                                                    {subject.user ? subject.user.fullName || subject.user.username : 'Unassigned'}
                                                 </small>
                                             </td>
                                             <td><span className="badge bg-secondary">{subject.category}</span></td>
