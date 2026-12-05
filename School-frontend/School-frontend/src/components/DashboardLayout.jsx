@@ -377,24 +377,26 @@ const DashboardLayout = () => {
                     </div>
 
                     <div className="d-flex align-items-center gap-3">
-                        <div className="d-flex align-items-center gap-1" role="group" aria-label="System color theme">
-                            <Palette size={16} className="text-muted me-1" aria-hidden="true" />
-                            {SCHOOL_THEMES.map(theme => (
-                                <button
-                                    key={theme.id}
-                                    type="button"
-                                    className="theme-swatch"
-                                    onClick={() => handleThemeChange(theme.id)}
-                                    aria-label={`${theme.label} system theme`}
-                                    aria-pressed={selectedTheme.id === theme.id}
-                                    title={`${theme.label} theme`}
-                                    style={{
-                                        '--swatch-color': theme.color,
-                                        outline: selectedTheme.id === theme.id ? `2px solid ${theme.color}` : 'none'
-                                    }}
-                                />
-                            ))}
-                        </div>
+                        {['SUPER_ADMIN', 'DIRECTOR'].includes(userRole) && (
+                            <div className="d-flex align-items-center gap-1" role="group" aria-label="System color theme">
+                                <Palette size={16} className="text-muted me-1" aria-hidden="true" />
+                                {SCHOOL_THEMES.map(theme => (
+                                    <button
+                                        key={theme.id}
+                                        type="button"
+                                        className="theme-swatch"
+                                        onClick={() => handleThemeChange(theme.id)}
+                                        aria-label={`${theme.label} system theme`}
+                                        aria-pressed={selectedTheme.id === theme.id}
+                                        title={`${theme.label} theme`}
+                                        style={{
+                                            '--swatch-color': theme.color,
+                                            outline: selectedTheme.id === theme.id ? `2px solid ${theme.color}` : 'none'
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                        )}
                         <div className="position-relative">
                         <div className="d-flex align-items-center gap-2" onClick={() => setIsProfileOpen(!isProfileOpen)} style={{ cursor: 'pointer' }}>
                             <div className="text-end d-none d-sm-block">
