@@ -326,9 +326,9 @@ function App() {
                         <Route path="canteen" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER', 'BURSAR']}><CanteenManagement /></ProtectedRoute>} />
                         <Route path="payroll" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER', 'BURSAR']}><Payroll /></ProtectedRoute>} />
                         <Route path="teachers" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><TeacherList /></ProtectedRoute>} />
-                        <Route path="users" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><UserManagement /></ProtectedRoute>} />
+                        <Route path="users" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR']}><UserManagement /></ProtectedRoute>} />
                         <Route path="admissions" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><AdmissionsAdmin /></ProtectedRoute>} />
-                        <Route path="settings" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}><Settings /></ProtectedRoute>} />
+                        <Route path="settings" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR']}><Settings /></ProtectedRoute>} />
                         <Route path="classes" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><ClassSettings /></ProtectedRoute>} />
                         <Route path="promotion" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><PromotionManager /></ProtectedRoute>} />
                         <Route path="subjects" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'DIRECTOR', 'MANAGER']}><SubjectManagement /></ProtectedRoute>} />

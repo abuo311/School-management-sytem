@@ -310,7 +310,7 @@ const DashboardLayout = () => {
                         </>
                     )}
 
-                    {['SUPER_ADMIN', 'ADMIN'].includes(userRole) && (
+                    {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR'].includes(userRole) && (
                         <>
                             <p className="menu-label small text-uppercase fw-bold mt-4 mb-2 px-2" style={{ color: goldColor, opacity: 0.7, fontSize: '0.7rem' }}>Admin Control</p>
                             <Link to="/dashboard/teachers" className={`menu-item d-flex align-items-center gap-2 p-2 rounded text-decoration-none ${isActive('/dashboard/teachers') ? 'active' : ''}`} onClick={closeMobileMenu}>
@@ -347,7 +347,7 @@ const DashboardLayout = () => {
                 </nav>
 
                 <div className="p-3 border-top border-secondary border-opacity-25">
-                    {['SUPER_ADMIN', 'ADMIN'].includes(userRole) && (
+                    {['SUPER_ADMIN', 'ADMIN', 'DIRECTOR'].includes(userRole) && (
                         <button
                             onClick={handleDatabaseBackup}
                             disabled={isBackingUp}

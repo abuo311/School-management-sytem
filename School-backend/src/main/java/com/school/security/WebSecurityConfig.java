@@ -87,9 +87,9 @@ public class WebSecurityConfig {
 
                         // --- ROLE-BASED ACCESS CONTROL ---
 
-                        // Settings & Global Config: Only ADMIN
-                        .requestMatchers("/api/settings/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
-                        .requestMatchers("/api/backup/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
+                        // Settings & Global Config: ADMIN and DIRECTOR
+                        .requestMatchers("/api/settings/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR")
+                        .requestMatchers("/api/backup/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR")
 
                         // Student Management: ADMIN, TEACHER, and BURSAR
                         .requestMatchers("/api/students/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
@@ -126,7 +126,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/teachers/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
                         .requestMatchers("/api/non-teaching-staff/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
                         .requestMatchers(HttpMethod.PUT, "/api/users/change-password").authenticated()
-                        .requestMatchers("/api/users/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
+                        .requestMatchers("/api/users/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR")
 
                         // --- PROTECT ALL OTHER ROUTES ---
                         .requestMatchers("/api/**").authenticated()

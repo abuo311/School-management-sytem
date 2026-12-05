@@ -35,12 +35,14 @@ public class UserController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    private boolean isSuperUser(UserDetails currentUser) {
+    private boolean canManageUsers(UserDetails currentUser) {
         if (currentUser == null) {
             return false;
         }
         return userRepository.findByUsername(currentUser.getUsername())
-                .map(user -> user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN)
+                .map(user -> user.getRole() == Role.SUPER_ADMIN
+                        || user.getRole() == Role.ADMIN
+                        || user.getRole() == Role.DIRECTOR)
                 .orElse(false);
     }
 
@@ -67,8 +69,8 @@ public class UserController {
     public ResponseEntity<?> createUser(
             @RequestBody User user,
             @AuthenticationPrincipal UserDetails currentUser) {
-        if (!isSuperUser(currentUser)) {
-            return ResponseEntity.status(403).body("Only the super administrator can create user accounts.");
+        if (!canManageUsers(currentUser)) {
+            return ResponseEntity.status(403).body("Only an administrator or director can create user accounts.");
         }
         if (user.getRole() == null) {
             return ResponseEntity.badRequest().body("A system role is required.");
@@ -97,8 +99,8 @@ public class UserController {
             @PathVariable Long id,
             @RequestBody User userDetails,
             @AuthenticationPrincipal UserDetails currentUser) {
-        if (!isSuperUser(currentUser)) {
-            return ResponseEntity.status(403).body("Only the super administrator can update user accounts.");
+        if (!canManageUsers(currentUser)) {
+            return ResponseEntity.status(403).body("Only an administrator or director can update user accounts.");
         }
         return userRepository.findById(id).map(user -> {
             if ((user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN)
@@ -162,8 +164,8 @@ public class UserController {
             @PathVariable Long id,
             @RequestBody Map<String, String> payload,
             @AuthenticationPrincipal UserDetails currentUser) {
-        if (!isSuperUser(currentUser)) {
-            return ResponseEntity.status(403).body("Only the super administrator can reset passwords.");
+        if (!canManageUsers(currentUser)) {
+            return ResponseEntity.status(403).body("Only an administrator or director can reset passwords.");
         }
         String newPassword = payload.get("password");
         return userRepository.findById(id).map(user -> {
@@ -207,8 +209,8 @@ public class UserController {
     public ResponseEntity<?> deleteUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails currentUser) {
-        if (!isSuperUser(currentUser)) {
-            return ResponseEntity.status(403).body("Only the super administrator can delete user accounts.");
+        if (!canManageUsers(currentUser)) {
+            return ResponseEntity.status(403).body("Only an administrator or director can delete user accounts.");
         }
         return userRepository.findById(id).map(user -> {
             if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {

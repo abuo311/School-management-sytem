@@ -89,9 +89,9 @@ class UserControllerTest {
         ReflectionTestUtils.setField(controller, "userRepository", userRepository);
         ReflectionTestUtils.setField(controller, "teacherRepository", teacherRepository);
 
-        User administrator = new User();
-        administrator.setUsername("admin");
-        administrator.setRole(Role.SUPER_ADMIN);
+        User director = new User();
+        director.setUsername("director");
+        director.setRole(Role.DIRECTOR);
         User staff = new User();
         staff.setId(12L);
         staff.setRole(Role.TEACHER);
@@ -99,8 +99,8 @@ class UserControllerTest {
         teacher.setUser(staff);
 
         UserDetails currentUser = mock(UserDetails.class);
-        when(currentUser.getUsername()).thenReturn("admin");
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(administrator));
+        when(currentUser.getUsername()).thenReturn("director");
+        when(userRepository.findByUsername("director")).thenReturn(Optional.of(director));
         when(userRepository.findById(12L)).thenReturn(Optional.of(staff));
         when(teacherRepository.findByUser_IdIn(List.of(12L))).thenReturn(List.of(teacher));
 

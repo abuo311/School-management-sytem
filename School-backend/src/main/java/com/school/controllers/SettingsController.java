@@ -250,7 +250,7 @@ public class SettingsController {
     }
 
     @PostMapping("/reset-system")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'DIRECTOR')")
     public ResponseEntity<?> resetSystem(@RequestBody(required = false) Map<String, String> confirmation) {
         if (confirmation == null || !"RESET".equalsIgnoreCase(confirmation.get("confirmation"))) {
             return ResponseEntity.badRequest().body("Type RESET to confirm the system reset.");

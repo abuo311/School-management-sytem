@@ -73,11 +73,13 @@ public class SystemResetService {
         entityManager.createQuery("DELETE FROM SchoolClass").executeUpdate();
         entityManager.createQuery("DELETE FROM Student").executeUpdate();
 
-        java.util.List<User> nonAdminUsers = userRepository.findAll().stream()
-                .filter(user -> user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN)
+        java.util.List<User> usersToDelete = userRepository.findAll().stream()
+                .filter(user -> user.getRole() != Role.ADMIN
+                        && user.getRole() != Role.SUPER_ADMIN
+                        && user.getRole() != Role.DIRECTOR)
                 .toList();
-        if (!nonAdminUsers.isEmpty()) {
-            userRepository.deleteAll(nonAdminUsers);
+        if (!usersToDelete.isEmpty()) {
+            userRepository.deleteAll(usersToDelete);
             userRepository.flush();
         }
     }
