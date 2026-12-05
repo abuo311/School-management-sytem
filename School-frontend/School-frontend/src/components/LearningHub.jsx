@@ -65,8 +65,15 @@ const LearningHub = () => {
     const [editingLesson, setEditingLesson] = useState(null);
     const [showLessonForm, setShowLessonForm] = useState(false);
     const [selectedImages, setSelectedImages] = useState([]);
-    const [accountForm, setAccountForm] = useState({ studentId: '', username: '', password: '' });
+    const [accountForm, setAccountForm] = useState({ studentId: '' });
     const [accountClassFilter, setAccountClassFilter] = useState('');
+    const [passwordForm, setPasswordForm] = useState({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+    });
+    const [showPasswordForm, setShowPasswordForm] = useState(false);
+    const [passwordBusy, setPasswordBusy] = useState(false);
     const [busy, setBusy] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -95,6 +102,9 @@ const LearningHub = () => {
         }
         return availableStudents.filter(student => student.className?.trim() === accountClassFilter);
     }, [accountClassFilter, availableStudents]);
+    const selectedAccountStudent = studentsForAccountClass.find(
+        student => String(student.id) === accountForm.studentId
+    );
 
     const loadCourses = async () => {
         const response = await API.get('/lms/courses');
@@ -335,17 +345,39 @@ const LearningHub = () => {
         setBusy(true);
         setError('');
         try {
-            await API.post(`/lms/students/${accountForm.studentId}/account`, {
-                username: accountForm.username,
-                password: accountForm.password
-            });
+            await API.post(`/lms/students/${accountForm.studentId}/account`);
             await loadAvailableStudents();
-            setAccountForm({ studentId: '', username: '', password: '' });
-            setNotice('Student learning account created. Share the username and password securely with the student.');
+            setAccountForm({ studentId: '' });
+            setNotice('Student account created. Share the admission ID securely; it is the username and initial password. The student can change the password after signing in.');
         } catch (requestError) {
             setError(getErrorMessage(requestError, 'Could not create this student account.'));
         } finally {
             setBusy(false);
+        }
+    };
+
+    const handlePasswordChange = async (event) => {
+        event.preventDefault();
+        if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+            setError('The new passwords do not match.');
+            return;
+        }
+
+        setPasswordBusy(true);
+        setError('');
+        setNotice('');
+        try {
+            const response = await API.put('/users/change-password', {
+                currentPassword: passwordForm.currentPassword,
+                newPassword: passwordForm.newPassword
+            });
+            setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+            setShowPasswordForm(false);
+            setNotice(response.data?.message || 'Password changed successfully.');
+        } catch (requestError) {
+            setError(getErrorMessage(requestError, 'Could not change your password.'));
+        } finally {
+            setPasswordBusy(false);
         }
     };
 
@@ -392,6 +424,77 @@ const LearningHub = () => {
                     <span>{notice}</span>
                     <button className="btn-close" aria-label="Dismiss" onClick={() => setNotice('')} />
                 </div>
+            )}
+
+            {isStudent && (
+                <section className="learning-panel mb-4">
+                    <div className="learning-panel-heading">
+                        <div>
+                            <h2>Account password</h2>
+                            <p>Your admission ID is your username and initial password. Change it here after signing in.</p>
+                        </div>
+                        <button
+                            type="button"
+                            className="btn btn-outline-primary btn-sm"
+                            onClick={() => {
+                                setShowPasswordForm(current => !current);
+                                setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+                                setError('');
+                            }}
+                        >
+                            {showPasswordForm ? 'Cancel' : 'Change password'}
+                        </button>
+                    </div>
+                    {showPasswordForm && (
+                        <form className="row g-3" onSubmit={handlePasswordChange}>
+                            <div className="col-md-4">
+                                <label className="form-label" htmlFor="current-password">Current password</label>
+                                <input
+                                    id="current-password"
+                                    className="form-control"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    value={passwordForm.currentPassword}
+                                    onChange={event => setPasswordForm(current => ({ ...current, currentPassword: event.target.value }))}
+                                    required
+                                />
+                            </div>
+                            <div className="col-md-4">
+                                <label className="form-label" htmlFor="new-password">New password</label>
+                                <input
+                                    id="new-password"
+                                    className="form-control"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    minLength="8"
+                                    maxLength="72"
+                                    value={passwordForm.newPassword}
+                                    onChange={event => setPasswordForm(current => ({ ...current, newPassword: event.target.value }))}
+                                    required
+                                />
+                            </div>
+                            <div className="col-md-4">
+                                <label className="form-label" htmlFor="confirm-password">Confirm new password</label>
+                                <input
+                                    id="confirm-password"
+                                    className="form-control"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    minLength="8"
+                                    maxLength="72"
+                                    value={passwordForm.confirmPassword}
+                                    onChange={event => setPasswordForm(current => ({ ...current, confirmPassword: event.target.value }))}
+                                    required
+                                />
+                            </div>
+                            <div className="col-12">
+                                <button type="submit" className="btn btn-primary" disabled={passwordBusy}>
+                                    {passwordBusy ? 'Updating...' : 'Update password'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </section>
             )}
 
             {isAdmin && (
@@ -450,18 +553,14 @@ const LearningHub = () => {
                                 </div>
                             )}
                         </div>
-                        <div className="col-lg-3">
-                            <label className="form-label" htmlFor="account-username">Username</label>
-                            <input id="account-username" className="form-control" value={accountForm.username}
-                                onChange={event => setAccountForm(current => ({ ...current, username: event.target.value }))}
-                                autoComplete="off" required />
-                        </div>
-                        <div className="col-lg-3">
-                            <label className="form-label" htmlFor="account-password">Initial password</label>
-                            <input id="account-password" className="form-control" type="password" minLength="8"
-                                value={accountForm.password}
-                                onChange={event => setAccountForm(current => ({ ...current, password: event.target.value }))}
-                                autoComplete="new-password" required />
+                        <div className="col-lg-6">
+                            <label className="form-label">Initial username and password</label>
+                            <div className="form-control bg-light">
+                                {selectedAccountStudent?.admissionNumber || 'Select a student'}
+                            </div>
+                            {selectedAccountStudent && (
+                                <div className="form-text">The admission ID is used for both. Ask the student to change the password after signing in.</div>
+                            )}
                         </div>
                         <div className="col-lg-2 d-grid">
                             <button className="btn btn-dark" disabled={busy || studentsForAccountClass.length === 0}>

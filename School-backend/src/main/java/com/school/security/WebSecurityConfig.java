@@ -124,6 +124,7 @@ public class WebSecurityConfig {
                         // Teacher/Staff Management: Only ADMIN
                         .requestMatchers("/api/teachers/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
                         .requestMatchers("/api/non-teaching-staff/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "DIRECTOR", "MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/users/change-password").authenticated()
                         .requestMatchers("/api/users/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
 
                         // --- PROTECT ALL OTHER ROUTES ---

@@ -3,6 +3,7 @@ package com.school.controllers;
 import com.school.entities.User;
 import com.school.entities.Role;
 import com.school.entities.Teacher;
+import com.school.dto.PasswordChangeRequest;
 import com.school.repositories.TeacherRepository;
 import com.school.repositories.UserRepository;
 import com.school.util.GenderValues;
@@ -14,7 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -168,6 +171,36 @@ public class UserController {
             userRepository.save(user);
             return ResponseEntity.ok("Password updated successfully!");
         }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/change-password")
+    public ResponseEntity<?> changeOwnPassword(
+            @Valid @RequestBody PasswordChangeRequest request,
+            @AuthenticationPrincipal UserDetails currentUser) {
+        if (currentUser == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Sign in before changing your password."));
+        }
+        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "New passwords must be no more than 72 UTF-8 bytes."));
+        }
+
+        var userResult = userRepository.findByUsername(currentUser.getUsername());
+        if (userResult.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "The signed-in account could not be found."));
+        }
+
+        User user = userResult.get();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "The current password is incorrect."));
+        }
+
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully."));
     }
 
     @DeleteMapping("/{id}")

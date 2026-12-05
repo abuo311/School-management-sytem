@@ -2,7 +2,6 @@ package com.school.services;
 
 import com.school.dto.LmsCourseRequest;
 import com.school.dto.LmsLessonRequest;
-import com.school.dto.LmsStudentAccountRequest;
 import com.school.entities.LmsCourse;
 import com.school.entities.LmsLesson;
 import com.school.entities.LmsLessonImage;
@@ -160,22 +159,23 @@ class LmsServiceTest {
     }
 
     @Test
-    void createsStudentAccountLinkedToTheSelectedStudent() {
+    void createsStudentAccountUsingAdmissionIdAsUsernameAndInitialPassword() {
         User administrator = user("admin", Role.ADMIN);
         Student student = student("Primary 3");
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(administrator));
         when(studentRepository.findById(10L)).thenReturn(Optional.of(student));
         when(userRepository.existsByStudentId(10L)).thenReturn(false);
-        when(userRepository.existsByUsername("pupil10")).thenReturn(false);
-        when(passwordEncoder.encode("securepass")).thenReturn("hashed-password");
+        when(userRepository.existsByUsername("ADM-10")).thenReturn(false);
+        when(passwordEncoder.encode("ADM-10")).thenReturn("hashed-password");
 
-        service.createStudentAccount(10L, "admin", new LmsStudentAccountRequest("pupil10", "securepass"));
+        service.createStudentAccount(10L, "admin");
 
         var accountCaptor = org.mockito.ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(accountCaptor.capture());
         User account = accountCaptor.getValue();
         assertEquals(Role.STUDENT, account.getRole());
         assertEquals(student, account.getStudent());
+        assertEquals("ADM-10", account.getUsername());
         assertEquals("hashed-password", account.getPassword());
     }
 

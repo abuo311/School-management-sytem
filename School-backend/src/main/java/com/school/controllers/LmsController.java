@@ -6,7 +6,6 @@ import com.school.dto.LmsExamRequest;
 import com.school.dto.LmsExamSubmissionRequest;
 import com.school.dto.LmsLessonDto;
 import com.school.dto.LmsLessonRequest;
-import com.school.dto.LmsStudentAccountRequest;
 import com.school.dto.LmsStudentDto;
 import com.school.entities.LmsLessonImage;
 import com.school.services.LmsService;
@@ -199,10 +198,9 @@ public class LmsController {
     }
 
     @PostMapping("/students/{studentId}/account")
-    public ResponseEntity<?> createStudentAccount(Authentication authentication, @PathVariable Long studentId,
-            @RequestBody LmsStudentAccountRequest request) {
+    public ResponseEntity<?> createStudentAccount(Authentication authentication, @PathVariable Long studentId) {
         return respond(HttpStatus.CREATED,
-                () -> lmsService.createStudentAccount(studentId, authentication.getName(), request));
+                () -> lmsService.createStudentAccount(studentId, authentication.getName()));
     }
 
     private ResponseEntity<?> respondWithResponse(SupplierWithResponse<?> action) {

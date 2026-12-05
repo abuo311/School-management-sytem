@@ -5,7 +5,6 @@ import com.school.dto.LmsCourseRequest;
 import com.school.dto.LmsLessonDto;
 import com.school.dto.LmsLessonImageDto;
 import com.school.dto.LmsLessonRequest;
-import com.school.dto.LmsStudentAccountRequest;
 import com.school.dto.LmsStudentDto;
 import com.school.entities.LmsCourse;
 import com.school.entities.LmsLesson;
@@ -247,30 +246,26 @@ public class LmsService {
     }
 
     @Transactional
-    public LmsStudentDto createStudentAccount(Long studentId, String username, LmsStudentAccountRequest request) {
+    public LmsStudentDto createStudentAccount(Long studentId, String username) {
         requireAdministrator(findUser(username));
-        if (request == null || request.username() == null || request.username().isBlank()
-                || request.username().trim().length() > 100) {
-            throw new IllegalArgumentException("Enter a username of up to 100 characters.");
-        }
-        if (request.password() == null || request.password().length() < 8) {
-            throw new IllegalArgumentException("Student passwords must be at least 8 characters.");
-        }
         Student student = studentRepository.findById(studentId)
                 .filter(Student::isEnabled)
                 .orElseThrow(() -> new IllegalArgumentException("An active student record was not found."));
         if (userRepository.existsByStudentId(studentId)) {
             throw new IllegalArgumentException("This student already has a learning account.");
         }
-        String accountName = request.username().trim();
-        if (userRepository.existsByUsername(accountName)) {
-            throw new IllegalArgumentException("That username is already in use.");
+        String admissionNumber = student.getAdmissionNumber();
+        if (admissionNumber == null || admissionNumber.isBlank() || admissionNumber.length() > 100) {
+            throw new IllegalArgumentException("The student needs a valid admission ID before an account can be created.");
+        }
+        if (userRepository.existsByUsername(admissionNumber)) {
+            throw new IllegalArgumentException("This admission ID is already in use as a username.");
         }
 
         User account = new User();
-        account.setUsername(accountName);
+        account.setUsername(admissionNumber);
         account.setFullName(student.getFirstName() + " " + student.getLastName());
-        account.setPassword(passwordEncoder.encode(request.password()));
+        account.setPassword(passwordEncoder.encode(admissionNumber));
         account.setRole(Role.STUDENT);
         account.setStatus("ACTIVE");
         account.setEnabled(true);

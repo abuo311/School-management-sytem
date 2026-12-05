@@ -1,5 +1,6 @@
 package com.school.controllers;
 
+import com.school.dto.PasswordChangeRequest;
 import com.school.entities.Role;
 import com.school.entities.Teacher;
 import com.school.entities.User;
@@ -10,6 +11,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 import java.util.List;
@@ -109,5 +111,54 @@ class UserControllerTest {
         verify(teacherRepository).saveAllAndFlush(List.of(teacher));
         verify(userRepository).delete(staff);
         verify(userRepository).flush();
+    }
+
+    @Test
+    void changesOwnPasswordOnlyAfterVerifyingCurrentPassword() {
+        UserRepository userRepository = mock(UserRepository.class);
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        UserController controller = new UserController();
+        ReflectionTestUtils.setField(controller, "userRepository", userRepository);
+        ReflectionTestUtils.setField(controller, "passwordEncoder", passwordEncoder);
+
+        User student = new User();
+        student.setUsername("ADM-10");
+        student.setPassword("old-hash");
+        UserDetails currentUser = mock(UserDetails.class);
+        when(currentUser.getUsername()).thenReturn("ADM-10");
+        when(userRepository.findByUsername("ADM-10")).thenReturn(Optional.of(student));
+        when(passwordEncoder.matches("ADM-10", "old-hash")).thenReturn(true);
+        when(passwordEncoder.encode("MyNewPass123")).thenReturn("new-hash");
+
+        var response = controller.changeOwnPassword(
+                new PasswordChangeRequest("ADM-10", "MyNewPass123"), currentUser);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("new-hash", student.getPassword());
+        verify(userRepository).save(student);
+    }
+
+    @Test
+    void doesNotChangePasswordWhenCurrentPasswordIsIncorrect() {
+        UserRepository userRepository = mock(UserRepository.class);
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        UserController controller = new UserController();
+        ReflectionTestUtils.setField(controller, "userRepository", userRepository);
+        ReflectionTestUtils.setField(controller, "passwordEncoder", passwordEncoder);
+
+        User student = new User();
+        student.setUsername("ADM-10");
+        student.setPassword("old-hash");
+        UserDetails currentUser = mock(UserDetails.class);
+        when(currentUser.getUsername()).thenReturn("ADM-10");
+        when(userRepository.findByUsername("ADM-10")).thenReturn(Optional.of(student));
+        when(passwordEncoder.matches("wrong-password", "old-hash")).thenReturn(false);
+
+        var response = controller.changeOwnPassword(
+                new PasswordChangeRequest("wrong-password", "MyNewPass123"), currentUser);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertEquals("old-hash", student.getPassword());
+        verify(userRepository, org.mockito.Mockito.never()).save(student);
     }
 }
