@@ -24,37 +24,73 @@ const downloadApplicationLetter = (application, school, isAdmissionLetter = fals
     const pdf = new jsPDF();
     const pageWidth = pdf.internal.pageSize.getWidth();
     const schoolName = school?.schoolName || 'School';
+    const logo = school?.logoUrl?.startsWith('data:image/') ? school.logoUrl : null;
+    const applicantPhoto = application.profilePhoto;
     const issueDate = isAdmissionLetter
         ? application.enrolledAt || new Date().toISOString()
         : application.paidAt;
 
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(18);
-    pdf.text(schoolName, 20, 25);
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    let headerY = 32;
-    [school?.address, school?.phone, school?.email].filter(Boolean).forEach(detail => {
-        pdf.text(String(detail), 20, headerY);
-        headerY += 5;
-    });
+    pdf.setFillColor(27, 83, 61);
+    pdf.rect(0, 0, pageWidth, 7, 'F');
+    pdf.setFillColor(205, 166, 75);
+    pdf.rect(20, 7, pageWidth - 40, 1, 'F');
 
-    if (application.profilePhoto) {
-        const format = application.profilePhoto.startsWith('data:image/png;') ? 'PNG' : 'JPEG';
-        pdf.addImage(application.profilePhoto, format, pageWidth - 48, 18, 28, 32);
+    if (logo) {
+        const logoFormat = logo.startsWith('data:image/png;') ? 'PNG' : 'JPEG';
+        pdf.addImage(logo, logoFormat, 20, 15, 25, 25);
+    }
+
+    const textX = logo ? 52 : 20;
+    const photoSpace = applicantPhoto ? 38 : 0;
+    const headerTextWidth = pageWidth - textX - 20 - photoSpace;
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(17);
+    const schoolNameLines = pdf.splitTextToSize(schoolName, headerTextWidth);
+    pdf.text(schoolNameLines, textX, 22);
+
+    let headerY = 22 + schoolNameLines.length * 7;
+    if (school?.motto) {
+        pdf.setFont('helvetica', 'italic');
+        pdf.setFontSize(9);
+        const mottoLines = pdf.splitTextToSize(String(school.motto), headerTextWidth);
+        pdf.text(mottoLines, textX, headerY);
+        headerY += mottoLines.length * 4;
+    }
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    const contactDetails = [school?.address, school?.phone, school?.email].filter(Boolean).join(' | ');
+    if (contactDetails) {
+        const contactLines = pdf.splitTextToSize(contactDetails, headerTextWidth);
+        pdf.text(contactLines, textX, headerY);
+        headerY += contactLines.length * 4;
+    }
+
+    if (applicantPhoto) {
+        const format = applicantPhoto.startsWith('data:image/png;') ? 'PNG' : 'JPEG';
+        pdf.addImage(applicantPhoto, format, pageWidth - 48, 15, 28, 32);
     }
 
     pdf.setDrawColor(31, 83, 61);
-    pdf.line(20, 53, pageWidth - 20, 53);
+    const headerBottom = Math.max(51, headerY + 5, applicantPhoto ? 50 : 0);
+    pdf.setLineWidth(0.7);
+    pdf.line(20, headerBottom, pageWidth - 20, headerBottom);
+    pdf.setDrawColor(205, 166, 75);
+    pdf.setLineWidth(0.35);
+    pdf.line(20, headerBottom + 1.5, pageWidth - 20, headerBottom + 1.5);
+
+    const titleY = headerBottom + 14;
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(16);
-    pdf.text(isAdmissionLetter ? 'ADMISSION LETTER' : 'APPLICATION ACKNOWLEDGEMENT', pageWidth / 2, 67, { align: 'center' });
+    pdf.setTextColor(27, 83, 61);
+    pdf.setFontSize(15);
+    pdf.text(isAdmissionLetter ? 'ADMISSION LETTER' : 'APPLICATION ACKNOWLEDGEMENT', pageWidth / 2, titleY, { align: 'center' });
+    pdf.setTextColor(0, 0, 0);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(11);
-    pdf.text(`Date: ${new Date(issueDate).toLocaleDateString()}`, 20, 82);
-    pdf.text(`Application reference: ${application.applicationReference}`, 20, 90);
+    pdf.text(`Date: ${new Date(issueDate).toLocaleDateString()}`, 20, titleY + 15);
+    pdf.text(`Application reference: ${application.applicationReference}`, 20, titleY + 23);
 
-    let y = 108;
+    let y = titleY + 41;
     const addParagraph = text => {
         const lines = pdf.splitTextToSize(text, pageWidth - 40);
         pdf.text(lines, 20, y);
@@ -259,7 +295,16 @@ const ApplicantPortal = () => {
                 />
             )}
             <header className="applicant-portal-header">
-                <Link to="/admissions" className="applicant-back"><ArrowLeft size={17} /> School information</Link>
+                <Link to="/admissions" className="applicant-back">
+                    {school?.logoUrl && (
+                        <img
+                            className="applicant-school-logo"
+                            src={school.logoUrl}
+                            alt={`${school?.schoolName || 'School'} logo`}
+                        />
+                    )}
+                    <span><ArrowLeft size={17} /> School information</span>
+                </Link>
                 <div className="applicant-identity">
                     <span>{sessionStorage.getItem('fullName') || sessionStorage.getItem('userName')}</span>
                     <button type="button" onClick={logout} aria-label="Sign out"><LogOut size={17} /></button>

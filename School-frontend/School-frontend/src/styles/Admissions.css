@@ -714,6 +714,22 @@
     font-weight: 700;
 }
 
+.applicant-back span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.applicant-school-logo {
+    width: 42px;
+    height: 42px;
+    padding: 3px;
+    border: 1px solid #e5e9e3;
+    border-radius: 9px;
+    background: #fff;
+    object-fit: contain;
+}
+
 .applicant-identity button {
     width: 38px;
     height: 38px;
@@ -990,6 +1006,22 @@
 
     .admissions-form-tabs button {
         font-size: .77rem;
+    }
+
+    .applicant-portal-header {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 18px;
+    }
+
+    .applicant-back,
+    .applicant-identity {
+        font-size: .82rem;
+    }
+
+    .applicant-school-logo {
+        width: 36px;
+        height: 36px;
     }
 
     .admissions-footer {
