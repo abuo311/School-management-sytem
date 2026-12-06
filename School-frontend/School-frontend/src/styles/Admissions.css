@@ -1001,11 +1001,73 @@
     }
 
     .admissions-form-tabs {
-        gap: 16px;
+        gap: 12px;
     }
 
     .admissions-form-tabs button {
-        font-size: .77rem;
+        font-size: .84rem;
+        line-height: 1.35;
+        text-align: left;
+    }
+
+    .admissions-account-intro h2,
+    .applicant-heading h1 {
+        font-size: clamp(1.8rem, 7vw, 2.4rem);
+    }
+
+    .admissions-form-card,
+    .applicant-form-card,
+    .application-status-card {
+        padding: 18px 16px;
+    }
+
+    .admissions-form label {
+        font-size: .93rem;
+    }
+
+    .admissions-form-card .btn,
+    .applicant-form-card .btn,
+    .application-status-card .btn {
+        white-space: normal;
+        line-height: 1.35;
+    }
+
+    .applicant-form-section {
+        gap: 10px;
+    }
+
+    .applicant-form-section h2 {
+        font-size: 1.08rem;
+    }
+
+    .applicant-heading p,
+    .applicant-form-section p,
+    .application-status-card p {
+        font-size: .94rem;
+        line-height: 1.5;
+    }
+
+    .application-status-card h2 {
+        font-size: clamp(1.55rem, 6vw, 1.9rem);
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .application-status-badge {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .admissions-fee-tag,
+    .applicant-payment-note {
+        align-items: flex-start;
+        font-size: .88rem;
+        line-height: 1.45;
+        padding: 10px 12px;
+    }
+
+    .admissions-fee-tag svg {
+        flex: 0 0 auto;
     }
 
     .applicant-portal-header {
