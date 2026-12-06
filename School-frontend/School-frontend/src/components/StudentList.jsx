@@ -281,17 +281,31 @@ const StudentList = () => {
 
         try {
             const config = { headers: { 'Content-Type': 'application/json' } };
-
+            let response;
             if (isEditing) {
-                await API.put(`/students/${formData.id}`, dataToSave, config);
+                response = await API.put(`/students/${formData.id}`, dataToSave, config);
             } else {
-                await API.post('/students', dataToSave, config);
+                response = await API.post('/students', dataToSave, config);
             }
 
-            await fetchData();
+            const savedStudent = {
+                ...dataToSave,
+                ...(response.data && typeof response.data === 'object' ? response.data : {})
+            };
+            const savedStudentId = savedStudent.id ?? formData.id;
+
+            if (isEditing) {
+                setStudents(current => current.map(student =>
+                    student.id === savedStudentId ? { ...student, ...savedStudent } : student
+                ));
+            } else if (savedStudentId != null) {
+                setStudents(current => [savedStudent, ...current]);
+            } else {
+                await fetchData();
+            }
+
             const modalElem = document.getElementById('addStudentModal');
             bootstrap.Modal.getInstance(modalElem).hide();
-            new bootstrap.Toast(document.getElementById('successToast')).show();
         } catch (err) {
             console.error("Submit Error:", err.response?.data || err);
             alert("Error saving record. Check console for 415/Relationship details.");
