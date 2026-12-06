@@ -189,25 +189,31 @@
     background-color: var(--theme-accent) !important;
 }
 
-.dashboard-wrapper .text-warning {
+.dashboard-wrapper .text-warning,
+.student-modal-portal .text-warning {
     color: var(--theme-accent) !important;
 }
 
 .dashboard-wrapper .border-warning,
-.dashboard-wrapper .border-warning-subtle {
+.dashboard-wrapper .border-warning-subtle,
+.student-modal-portal .border-warning,
+.student-modal-portal .border-warning-subtle {
     border-color: var(--theme-accent) !important;
 }
 
-.dashboard-wrapper .text-gold {
+.dashboard-wrapper .text-gold,
+.student-modal-portal .text-gold {
     color: var(--theme-accent) !important;
 }
 
-.dashboard-wrapper .border-gold {
+.dashboard-wrapper .border-gold,
+.student-modal-portal .border-gold {
     border-color: var(--theme-accent) !important;
 }
 
 .dashboard-wrapper .text-primary,
-.dashboard-wrapper .link-primary {
+.dashboard-wrapper .link-primary,
+.student-modal-portal .text-primary {
     color: var(--theme-accent) !important;
 }
 
@@ -252,8 +258,13 @@
 }
 
 .dashboard-wrapper .modal-header,
-.dashboard-wrapper .card-header {
+.dashboard-wrapper .card-header,
+.student-modal-portal .modal-header {
     border-bottom-color: color-mix(in srgb, var(--theme-accent) 24%, #dee2e6) !important;
+}
+
+.student-modal-portal .bg-light {
+    background-color: color-mix(in srgb, var(--theme-accent) 7%, #f8f9fa) !important;
 }
 
 .dashboard-wrapper .pagination .page-link {

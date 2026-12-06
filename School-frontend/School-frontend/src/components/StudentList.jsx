@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import * as bootstrap from 'bootstrap';
 import API, { getSchoolSettings } from '../services/api';
 import * as XLSX from 'xlsx';
@@ -919,115 +920,121 @@ const StudentList = () => {
             </div>
 
             {/* ENROLL/UPDATE MODAL */}
-            <div className="modal fade no-print" id="addStudentModal" tabIndex="-1" aria-hidden="true">
-                <div className="modal-dialog modal-lg">
-                    <form className="modal-content border-0 shadow-lg" onSubmit={handleSubmit}>
-                        <div className="modal-header bg-dark text-white border-bottom border-warning">
-                            <h5 className="modal-title">{isEditing ? 'Update Student' : 'New Enrollment'}</h5>
-                            <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div className="modal-body bg-light text-start">
-                            <div className="row g-3">
-                                <div className="col-md-4 text-center">
-                                    <div className="mx-auto bg-white border border-warning rounded shadow-sm p-1" style={{width:'110px', height:'125px', overflow:'hidden'}}>
-                                        {photoPreview ? <img src={photoPreview} alt="preview" style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <User size={40} className="mt-4 text-muted"/>}
+            {createPortal(
+                <div className="modal fade no-print student-modal-portal" id="addStudentModal" tabIndex="-1" aria-hidden="true">
+                    <div className="modal-dialog modal-lg">
+                        <form className="modal-content border-0 shadow-lg" onSubmit={handleSubmit}>
+                            <div className="modal-header bg-dark text-white border-bottom border-warning">
+                                <h5 className="modal-title">{isEditing ? 'Update Student' : 'New Enrollment'}</h5>
+                                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div className="modal-body bg-light text-start">
+                                <div className="row g-3">
+                                    <div className="col-md-4 text-center">
+                                        <div className="mx-auto bg-white border border-warning rounded shadow-sm p-1" style={{width:'110px', height:'125px', overflow:'hidden'}}>
+                                            {photoPreview ? <img src={photoPreview} alt="preview" style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <User size={40} className="mt-4 text-muted"/>}
+                                        </div>
+                                        <input type="file" accept="image/*" className="form-control form-control-sm mt-2 border-warning" onChange={handlePhotoChange} />
                                     </div>
-                                    <input type="file" accept="image/*" className="form-control form-control-sm mt-2 border-warning" onChange={handlePhotoChange} />
-                                </div>
-                                <div className="col-md-8">
-                                    <div className="row g-2">
-                                        <div className="col-6">
-                                            <label className="small fw-bold">First Name</label>
-                                            <input type="text" className="form-control form-control-sm shadow-none" value={formData.firstName} onChange={e => setFormData({...formData, firstName: e.target.value})} required />
-                                        </div>
-                                        <div className="col-6">
-                                            <label className="small fw-bold">Last Name</label>
-                                            <input type="text" className="form-control form-control-sm shadow-none" value={formData.lastName} onChange={e => setFormData({...formData, lastName: e.target.value})} required />
-                                        </div>
-                                        <div className="col-6">
-                                            <label className="small fw-bold">Gender</label>
-                                            <select className="form-select form-select-sm shadow-none" value={formData.gender} onChange={e => setFormData({...formData, gender: e.target.value})} required>
-                                                <option value="">Select...</option>
-                                                <option value="Male">Male</option>
-                                                <option value="Female">Female</option>
-                                            </select>
-                                        </div>
-                                        <div className="col-6">
-                                            <label className="small fw-bold">Class</label>
-                                            <select className="form-select form-select-sm shadow-none" value={formData.className} onChange={e => setFormData({...formData, className: e.target.value, gradeLevel: e.target.value})} required>
-                                                <option value="">Select...</option>
-                                                {classCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                                            </select>
-                                        </div>
-                                        <div className="col-6">
-                                            <label className="small fw-bold">Date of Birth</label>
-                                            <input type="date" className="form-control form-control-sm shadow-none" value={formData.dateOfBirth} onChange={e => setFormData({...formData, dateOfBirth: e.target.value})} />
-                                        </div>
-                                        <div className="col-6">
-                                            <label className="small fw-bold text-primary">Admission No.</label>
-                                            <input type="text" className="form-control form-control-sm bg-white fw-bold" value={formData.admissionNumber || 'Assigned when saved'} readOnly />
+                                    <div className="col-md-8">
+                                        <div className="row g-2">
+                                            <div className="col-6">
+                                                <label className="small fw-bold">First Name</label>
+                                                <input type="text" className="form-control form-control-sm shadow-none" value={formData.firstName} onChange={e => setFormData({...formData, firstName: e.target.value})} required />
+                                            </div>
+                                            <div className="col-6">
+                                                <label className="small fw-bold">Last Name</label>
+                                                <input type="text" className="form-control form-control-sm shadow-none" value={formData.lastName} onChange={e => setFormData({...formData, lastName: e.target.value})} required />
+                                            </div>
+                                            <div className="col-6">
+                                                <label className="small fw-bold">Gender</label>
+                                                <select className="form-select form-select-sm shadow-none" value={formData.gender} onChange={e => setFormData({...formData, gender: e.target.value})} required>
+                                                    <option value="">Select...</option>
+                                                    <option value="Male">Male</option>
+                                                    <option value="Female">Female</option>
+                                                </select>
+                                            </div>
+                                            <div className="col-6">
+                                                <label className="small fw-bold">Class</label>
+                                                <select className="form-select form-select-sm shadow-none" value={formData.className} onChange={e => setFormData({...formData, className: e.target.value, gradeLevel: e.target.value})} required>
+                                                    <option value="">Select...</option>
+                                                    {classCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                                                </select>
+                                            </div>
+                                            <div className="col-6">
+                                                <label className="small fw-bold">Date of Birth</label>
+                                                <input type="date" className="form-control form-control-sm shadow-none" value={formData.dateOfBirth} onChange={e => setFormData({...formData, dateOfBirth: e.target.value})} />
+                                            </div>
+                                            <div className="col-6">
+                                                <label className="small fw-bold text-primary">Admission No.</label>
+                                                <input type="text" className="form-control form-control-sm bg-white fw-bold" value={formData.admissionNumber || 'Assigned when saved'} readOnly />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="col-12 mt-2 p-3 bg-white rounded shadow-sm">
-                                    <h6 className="text-warning small fw-bold mb-2">Guardian Information</h6>
-                                    <div className="row g-2">
-                                        <div className="col-md-6"><input type="text" className="form-control form-control-sm shadow-none" placeholder="Guardian Name" value={formData.parentName} onChange={e => setFormData({...formData, parentName: e.target.value})} /></div>
-                                        <div className="col-md-6"><input type="text" className="form-control form-control-sm shadow-none" placeholder="Guardian Phone" value={formData.parentContact} onChange={e => setFormData({...formData, parentContact: e.target.value})} /></div>
-                                        <div className="col-md-12"><input type="email" className="form-control form-control-sm shadow-none" placeholder="Guardian Email" value={formData.parentEmail} onChange={e => setFormData({...formData, parentEmail: e.target.value})} /></div>
-                                        <div className="col-md-12"><textarea className="form-control form-control-sm shadow-none" placeholder="Home Address" rows="2" value={formData.homeAddress} onChange={e => setFormData({...formData, homeAddress: e.target.value})}></textarea></div>
+                                    <div className="col-12 mt-2 p-3 bg-white rounded shadow-sm">
+                                        <h6 className="text-warning small fw-bold mb-2">Guardian Information</h6>
+                                        <div className="row g-2">
+                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm shadow-none" placeholder="Guardian Name" value={formData.parentName} onChange={e => setFormData({...formData, parentName: e.target.value})} /></div>
+                                            <div className="col-md-6"><input type="text" className="form-control form-control-sm shadow-none" placeholder="Guardian Phone" value={formData.parentContact} onChange={e => setFormData({...formData, parentContact: e.target.value})} /></div>
+                                            <div className="col-md-12"><input type="email" className="form-control form-control-sm shadow-none" placeholder="Guardian Email" value={formData.parentEmail} onChange={e => setFormData({...formData, parentEmail: e.target.value})} /></div>
+                                            <div className="col-md-12"><textarea className="form-control form-control-sm shadow-none" placeholder="Home Address" rows="2" value={formData.homeAddress} onChange={e => setFormData({...formData, homeAddress: e.target.value})}></textarea></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                        <div className="modal-footer bg-light">
-                            <button type="submit" className="btn btn-dark btn-sm px-4 border-gold text-gold" disabled={submitting}>
-                                {submitting ? <><Loader2 size={16} className="animate-spin me-2" /> Processing...</> : (isEditing ? 'Save Changes' : 'Enroll Student')}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+                            <div className="modal-footer bg-light">
+                                <button type="submit" className="btn btn-dark btn-sm px-4 border-gold text-gold" disabled={submitting}>
+                                    {submitting ? <><Loader2 size={16} className="animate-spin me-2" /> Processing...</> : (isEditing ? 'Save Changes' : 'Enroll Student')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>,
+                document.body
+            )}
 
             {/* VIEW MODAL */}
-            <div className="modal fade no-print" id="viewStudentModal" tabIndex="-1" aria-hidden="true">
-                <div className="modal-dialog modal-dialog-centered">
-                    <div className="modal-content border-0 shadow-lg">
-                        <div className="modal-header bg-dark text-warning border-bottom border-gold">
-                            <h5 className="modal-title">Student Profile</h5>
-                            <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div className="modal-body p-4 text-start">
-                            {selectedStudent && (
-                                <>
-                                    <div className="text-center mb-4">
-                                        <div className="mx-auto border border-warning rounded-circle mb-3 shadow-sm p-1" style={{width:'90px', height:'90px', overflow:'hidden'}}>
-                                            {selectedStudent.studentPhoto ? <img src={selectedStudent.studentPhoto} alt="student" style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <User size={40} className="mt-3 text-muted" />}
+            {createPortal(
+                <div className="modal fade no-print student-modal-portal" id="viewStudentModal" tabIndex="-1" aria-hidden="true">
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content border-0 shadow-lg">
+                            <div className="modal-header bg-dark text-warning border-bottom border-gold">
+                                <h5 className="modal-title">Student Profile</h5>
+                                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div className="modal-body p-4 text-start">
+                                {selectedStudent && (
+                                    <>
+                                        <div className="text-center mb-4">
+                                            <div className="mx-auto border border-warning rounded-circle mb-3 shadow-sm p-1" style={{width:'90px', height:'90px', overflow:'hidden'}}>
+                                                {selectedStudent.studentPhoto ? <img src={selectedStudent.studentPhoto} alt="student" style={{width:'100%', height:'100%', objectFit:'cover'}} /> : <User size={40} className="mt-3 text-muted" />}
+                                            </div>
+                                            <h4 className="fw-bold mb-0">{selectedStudent.firstName} {selectedStudent.lastName}</h4>
+                                            <span className="badge bg-dark text-gold mt-2 px-3">{selectedStudent.admissionNumber}</span>
                                         </div>
-                                        <h4 className="fw-bold mb-0">{selectedStudent.firstName} {selectedStudent.lastName}</h4>
-                                        <span className="badge bg-dark text-gold mt-2 px-3">{selectedStudent.admissionNumber}</span>
-                                    </div>
-                                    <div className="bg-light p-3 rounded shadow-sm mb-4">
-                                        <div className="row g-2">
-                                            <div className="col-6 small"><strong>Class:</strong> {selectedStudent.className || selectedStudent.gradeLevel}</div>
-                                            <div className="col-6 small"><strong>Gender:</strong> {selectedStudent.gender || 'N/A'}</div>
-                                            <div className="col-6 small"><strong>DOB:</strong> {selectedStudent.dateOfBirth || 'N/A'}</div>
-                                            <div className="col-12 border-top mt-2 pt-2 small"><strong>Guardian:</strong> {selectedStudent.parentName || 'N/A'}</div>
-                                            <div className="col-12 small"><strong>Contact:</strong> {selectedStudent.parentContact || 'N/A'}</div>
-                                            <div className="col-12 small"><strong>Address:</strong> {selectedStudent.homeAddress || 'N/A'}</div>
+                                        <div className="bg-light p-3 rounded shadow-sm mb-4">
+                                            <div className="row g-2">
+                                                <div className="col-6 small"><strong>Class:</strong> {selectedStudent.className || selectedStudent.gradeLevel}</div>
+                                                <div className="col-6 small"><strong>Gender:</strong> {selectedStudent.gender || 'N/A'}</div>
+                                                <div className="col-6 small"><strong>DOB:</strong> {selectedStudent.dateOfBirth || 'N/A'}</div>
+                                                <div className="col-12 border-top mt-2 pt-2 small"><strong>Guardian:</strong> {selectedStudent.parentName || 'N/A'}</div>
+                                                <div className="col-12 small"><strong>Contact:</strong> {selectedStudent.parentContact || 'N/A'}</div>
+                                                <div className="col-12 small"><strong>Address:</strong> {selectedStudent.homeAddress || 'N/A'}</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div className="d-grid">
-                                        <button className="btn btn-dark btn-sm d-flex align-items-center justify-content-center gap-2 border-gold text-gold" onClick={handleSinglePrint}>
-                                            <Printer size={16} /> Print ID Card
-                                        </button>
-                                    </div>
-                                </>
-                            )}
+                                        <div className="d-grid">
+                                            <button className="btn btn-dark btn-sm d-flex align-items-center justify-content-center gap-2 border-gold text-gold" onClick={handleSinglePrint}>
+                                                <Printer size={16} /> Print ID Card
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 };
