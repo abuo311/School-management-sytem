@@ -105,7 +105,7 @@ const downloadApplicationLetter = (application, school, isAdmissionLetter = fals
         addParagraph(`This letter acknowledges receipt of the application for ${application.studentName} seeking admission to ${application.classApplyingFor}. The application fee has been confirmed and the application is now with the school for review.`);
     }
     if (school?.academicYear) addParagraph(`Academic year: ${school.academicYear}${school.currentTerm ? ` · ${school.currentTerm}` : ''}.`);
-    addParagraph('Thank you for choosing our school. Please contact the school if you need further information.');
+    addParagraph(`Thank you for choosing ${schoolName}. Please contact the school if you need further information.`);
     y += 7;
     pdf.setFont('helvetica', 'bold');
     pdf.text('Yours faithfully,', 20, y);
