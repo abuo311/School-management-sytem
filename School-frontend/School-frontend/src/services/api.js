@@ -1,17 +1,17 @@
 import axios from 'axios';
 import { notify } from './notifications';
 
-// Detect if we are running locally on any machine (dev server, static jar, or custom port)
+// Support LAN development hosts as well as environment-specific production APIs.
 const isLocalhost = 
     window.location.hostname === 'localhost' || 
     window.location.hostname === '127.0.0.1';
 
-// Dynamic Base URL allocation:
-// 1. If running on localhost, use the current host's address (e.g., http://localhost:8080/api)
-// 2. Otherwise, fall back to your live Render API URL
-const baseURL = isLocalhost
-    ? `http://${window.location.hostname}:8080/api`
-    : 'https://school-management-sytem.onrender.com/api';
+const configuredBaseURL = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+const baseURL = configuredBaseURL || (
+    import.meta.env.DEV || isLocalhost
+        ? `http://${window.location.hostname}:8080/api`
+        : 'https://school-management-sytem.onrender.com/api'
+);
 
 const API = axios.create({
     baseURL: baseURL, 
@@ -20,12 +20,49 @@ const API = axios.create({
     }
 });
 
+const SCHOOL_SETTINGS_CACHE_TTL_MS = 30_000;
+let schoolSettingsResponse = null;
+let schoolSettingsExpiresAt = 0;
+let schoolSettingsRequest = null;
+let schoolSettingsCacheVersion = 0;
+
+export const clearSchoolSettingsCache = () => {
+    schoolSettingsCacheVersion += 1;
+    schoolSettingsResponse = null;
+    schoolSettingsExpiresAt = 0;
+    schoolSettingsRequest = null;
+};
+
+export const getSchoolSettings = () => {
+    if (schoolSettingsResponse && Date.now() < schoolSettingsExpiresAt) {
+        return Promise.resolve(schoolSettingsResponse);
+    }
+    if (schoolSettingsRequest) return schoolSettingsRequest;
+
+    const requestVersion = schoolSettingsCacheVersion;
+    const request = API.get('/settings')
+        .then((response) => {
+            if (requestVersion === schoolSettingsCacheVersion) {
+                schoolSettingsResponse = response;
+                schoolSettingsExpiresAt = Date.now() + SCHOOL_SETTINGS_CACHE_TTL_MS;
+            }
+            return response;
+        })
+        .finally(() => {
+            if (schoolSettingsRequest === request) schoolSettingsRequest = null;
+        });
+
+    schoolSettingsRequest = request;
+    return request;
+};
+
 // REQUEST INTERCEPTOR
 API.interceptors.request.use((config) => {
     const token = sessionStorage.getItem('token');
 
-    // Updated debugging logs for tracking
-    console.log(`[API Request] Path: ${config.url} | Resolved BaseURL: ${baseURL}`);
+    if (import.meta.env.DEV) {
+        console.debug(`[API Request] Path: ${config.url} | Resolved BaseURL: ${baseURL}`);
+    }
     
     const publicAdmissionEndpoint = [
         '/admissions/school-info',
@@ -55,6 +92,12 @@ API.interceptors.response.use(
     (response) => {
         const requestUrl = response.config.url || '';
         const method = (response.config.method || 'get').toLowerCase();
+        if (
+            ['post', 'put', 'patch', 'delete'].includes(method)
+            && (requestUrl === '/settings' || requestUrl.startsWith('/settings/'))
+        ) {
+            clearSchoolSettingsCache();
+        }
         if (requestUrl.includes('/auth/login')) {
             notify('Signed in successfully.', 'success');
             window.dispatchEvent(new Event('app:authenticated'));

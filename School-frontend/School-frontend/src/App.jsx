@@ -25,7 +25,7 @@ import AttendanceDashboard from './components/AttendanceDashboard';
 import AttendanceSummary from './components/AttendanceSummary';
 import SubjectManagement from './components/SubjectManagement';
 import LearningHub from './components/LearningHub';
-import API from './services/api';
+import API, { getSchoolSettings } from './services/api';
 import { isApplicantRole, normalizeRole } from './services/auth';
 import SubscriptionPage, { SubscriptionGate } from './components/SubscriptionPage';
 import AppNotifications from './components/AppNotifications';
@@ -53,22 +53,23 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 // --- TITLE SYNC COMPONENT ---
 const PageTitleManager = () => {
     const location = useLocation();
+    const pathname = location.pathname;
 
     useEffect(() => {
         const token = sessionStorage.getItem('token');
         
         // Prevent API call if not logged in
         if (!token) {
-            document.title = location.pathname === '/login' ? 'EDUMANAGER | Login' : 'School admissions';
+            document.title = pathname === '/login' ? 'EDUMANAGER | Login' : 'School admissions';
             return;
         }
 
         const syncTitle = async () => {
             try {
-                const res = await API.get('/settings');
+                const res = await getSchoolSettings();
                 const schoolName = res.data?.schoolName || 'EDUMANAGER';
 
-                const path = location.pathname.split('/').pop();
+                const path = pathname.split('/').pop();
                 const pageName = path === 'dashboard' || path === '' ? 'Portal' : path.charAt(0).toUpperCase() + path.slice(1).replace(/-/g, ' ');
 
                 document.title = `${schoolName.toUpperCase()} | ${pageName}`;
@@ -77,7 +78,7 @@ const PageTitleManager = () => {
             }
         };
         syncTitle();
-    }, [location]);
+    }, [pathname]);
 
     return null;
 };
@@ -128,7 +129,7 @@ const DashboardHome = () => {
             try {
                 const [statsRes, settingsRes] = await Promise.all([
                     API.get('/dashboard/stats'),
-                    API.get('/settings')
+                    getSchoolSettings()
                 ]);
                 setData({
                     totalStudents: statsRes.data.totalStudents || 0,

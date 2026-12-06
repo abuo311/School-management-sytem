@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import { LayoutGrid, Loader2, RefreshCw, Edit3, X, UserCheck, Save, Trash2 } from 'lucide-react';
 
 const ClassSettings = () => {
@@ -22,7 +22,7 @@ const ClassSettings = () => {
 
     const fetchAvailableMasters = async () => {
         try {
-            const res = await API.get('/settings');
+            const res = await getSchoolSettings();
             if (res.data && res.data.formMasters) {
                 setAvailableMasters(res.data.formMasters);
             }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import * as bootstrap from 'bootstrap';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import {
     Wallet, Search, History, BadgeCheck, Loader2, Trash2, Printer, CreditCard, FileText
 } from 'lucide-react';
@@ -110,7 +110,7 @@ const Fees = () => {
 
     const fetchSettings = async () => {
         try {
-            const res = await API.get('/settings');
+            const res = await getSchoolSettings();
             if (res.data) {
                 setSchoolInfo(prev => ({ ...prev, ...res.data }));
             }

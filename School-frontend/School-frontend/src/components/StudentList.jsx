@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import * as bootstrap from 'bootstrap';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import * as XLSX from 'xlsx';
 import {
     UserPlus, Trash2, Search, Edit, Eye, User, Printer, CheckSquare, Square, Loader2, Download, Upload
@@ -45,7 +45,7 @@ const StudentList = () => {
             const [stuRes, classRes, setRes] = await Promise.all([
                 API.get('/students'),
                 API.get('/classes'),
-                API.get('/settings').catch(() => ({ data: null }))
+                getSchoolSettings().catch(() => ({ data: null }))
             ]);
 
             setStudents(stuRes.data || []);

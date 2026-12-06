@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Search, Utensils, Wallet } from 'lucide-react';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 
 const formatCurrency = amount => `GHS ${Number(amount || 0).toLocaleString('en-GH', {
     minimumFractionDigits: 2,
@@ -43,7 +43,7 @@ const CanteenManagement = () => {
         const [studentsResult, balancesResult, settingsResult] = await Promise.allSettled([
             API.get('/students'),
             API.get('/canteen/balances'),
-            API.get('/settings')
+            getSchoolSettings()
         ]);
 
         if (studentsResult.status === 'fulfilled') {

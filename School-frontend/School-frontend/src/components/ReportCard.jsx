@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import * as bootstrap from 'bootstrap';
 import { Printer, Download, Mail, MessageSquare, Loader2 } from 'lucide-react';
-import API from '../services/api.js';
+import API, { getSchoolSettings } from '../services/api.js';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -44,7 +44,7 @@ const ReportCard = () => {
     useEffect(() => {
         const fetchSettings = async () => {
             try {
-                const res = await API.get('/settings');
+                const res = await getSchoolSettings();
                 setSettings({
                     ...res.data,
                     schoolName: res.data?.schoolName || 'EDUMANAGER',

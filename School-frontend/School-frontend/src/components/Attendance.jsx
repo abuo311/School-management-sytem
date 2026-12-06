@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as bootstrap from 'bootstrap'; 
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import {
     CheckCircle, XCircle, Save, Calendar, Search, Camera, User,
     GraduationCap, ClipboardCheck, History,
@@ -71,7 +71,7 @@ const Attendance = () => {
     // NEW: Fetch School Settings
     const fetchSchoolSettings = async () => {
         try {
-            const res = await API.get('/settings');
+            const res = await getSchoolSettings();
             if (res.data) {
                 setSchoolInfo({
                     schoolName: res.data.schoolName || 'EduManager School',

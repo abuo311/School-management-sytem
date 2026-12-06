@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import {
     PieChart as PieIcon, DollarSign, TrendingUp, Printer,
     Calendar, ArrowUpRight, ArrowDownRight, Loader2, CheckCircle
@@ -43,7 +43,7 @@ const FinanceSummary = () => {
 
     const fetchSchoolSettings = async () => {
         try {
-            const res = await API.get('/settings');
+            const res = await getSchoolSettings();
             if (res.data) setSchoolConfig(prev => ({ ...prev, ...res.data }));
         } catch (err) { console.error("Settings Error:", err); }
     };

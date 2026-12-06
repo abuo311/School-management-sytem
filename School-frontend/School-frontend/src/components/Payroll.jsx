@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Banknote, Check, CircleDollarSign, Loader2, Pencil, Plus, Printer, Save, X } from 'lucide-react';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 
 const currentPeriod = () => {
     const now = new Date();
@@ -79,7 +79,7 @@ const Payroll = () => {
 
     useEffect(() => {
         let isCurrent = true;
-        API.get('/settings')
+        getSchoolSettings()
             .then(response => {
                 if (!isCurrent) return;
                 setSchoolInfo({

@@ -20,6 +20,12 @@ Administrators and bursars can record, edit, and remove school expenses from **E
 
 Administrators can add a section or description when creating a class. The section becomes part of the class identity used for enrollment, attendance, and other class lists; for example, grade **Basic 1** with section **Gold** is stored as **BASIC 1 GOLD**, separately from **BASIC 1 DIAMOND**.
 
+## API connection and loading
+
+Set `VITE_API_BASE_URL` in the frontend build environment to the backend API root, including `/api` (for example, `https://api.example.com/api`). If unset, local development uses port `8080` on the same host as the frontend, and production uses the configured default API. The backend must allow the frontend's exact origin through its CORS configuration.
+
+School settings are cached in memory for up to 30 seconds per browser tab, parallel requests share the same in-flight request, and successful settings changes invalidate the cache.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

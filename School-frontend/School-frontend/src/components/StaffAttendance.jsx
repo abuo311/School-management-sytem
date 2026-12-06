@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import { Camera, CheckCircle, ClipboardCheck, Download, Loader2, Save, User } from 'lucide-react';
 import WebcamVerification from './WebcamVerification';
 
@@ -36,7 +36,7 @@ const StaffAttendance = () => {
     }, [date]);
 
     useEffect(() => {
-        API.get('/settings')
+        getSchoolSettings()
             .then(response => setSchoolName(response.data?.schoolName || 'School'))
             .catch(() => {});
     }, []);

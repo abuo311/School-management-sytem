@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw, CreditCard } from 'lucide-react';
 
 const WEBSITE_BACKGROUND_FIELDS = [
@@ -91,7 +91,7 @@ const Settings = () => {
 
     const fetchSettings = async () => {
         try {
-            const res = await API.get('/settings');
+            const res = await getSchoolSettings();
             if (res.data) {
                 const masters = res.data.formMasters && res.data.formMasters.length > 0 
                     ? res.data.formMasters 

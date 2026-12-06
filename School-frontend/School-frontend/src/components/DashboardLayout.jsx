@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import { notify } from '../services/notifications';
 import {
     LayoutDashboard, Users, UserCog, BookOpen,
@@ -59,7 +59,7 @@ const DashboardLayout = () => {
     useEffect(() => {
         const fetchBranding = async () => {
             try {
-                const res = await API.get('/settings');
+                const res = await getSchoolSettings();
                 if (res.data) {
                     setSchoolInfo({
                         name: res.data.schoolName || 'EduManager',

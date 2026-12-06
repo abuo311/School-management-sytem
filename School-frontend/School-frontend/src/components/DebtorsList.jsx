@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import * as bootstrap from 'bootstrap'; 
-import API from '../services/api';
+import API, { getSchoolSettings } from '../services/api';
 import {
     Printer, Search, MessageCircle, Edit, Save, 
     RefreshCw, CheckCircle2, Clock, CheckSquare, Square, Send, 
@@ -32,7 +32,7 @@ const DebtorsList = () => {
 
     const fetchSettings = async () => {
         try {
-            const res = await API.get('/settings');
+            const res = await getSchoolSettings();
             setSchoolSettings(res.data);
         } catch (err) {
             console.error("Settings Fetch Error:", err);
