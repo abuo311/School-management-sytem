@@ -18,6 +18,7 @@ const AdmissionsPage = () => {
     const [subscriptionPlansLoading, setSubscriptionPlansLoading] = useState(true);
     const [subscriptionPlansError, setSubscriptionPlansError] = useState('');
     const [navigationOpen, setNavigationOpen] = useState(false);
+    const [activeNavigationSection, setActiveNavigationSection] = useState('top');
     const [accountMode, setAccountMode] = useState('register');
     const [showAccountPassword, setShowAccountPassword] = useState(false);
     const [account, setAccount] = useState({ fullName: '', email: '', password: '' });
@@ -66,6 +67,36 @@ const AdmissionsPage = () => {
             });
         return () => { mounted = false; };
     }, []);
+
+    useEffect(() => {
+        if (!('IntersectionObserver' in window)) return undefined;
+
+        const sectionElements = [
+            document.querySelector('[data-nav-section="top"]'),
+            document.getElementById('about'),
+            document.getElementById('activities'),
+            document.getElementById('plans'),
+            document.getElementById('account'),
+            document.getElementById('enquiry')
+        ].filter(Boolean);
+
+        const observer = new IntersectionObserver(entries => {
+            const activeEntry = entries
+                .filter(entry => entry.isIntersecting)
+                .sort((first, second) => first.boundingClientRect.top - second.boundingClientRect.top)[0];
+            if (activeEntry?.target.dataset.navSection) {
+                setActiveNavigationSection(activeEntry.target.dataset.navSection);
+            }
+        }, { rootMargin: '-88px 0px -60% 0px', threshold: 0 });
+
+        sectionElements.forEach(section => observer.observe(section));
+        return () => observer.disconnect();
+    }, [school?.activities?.length]);
+
+    const handleNavigationClick = section => {
+        setActiveNavigationSection(section);
+        setNavigationOpen(false);
+    };
 
     const storeSession = (user) => {
         sessionStorage.setItem('token', user.token);
@@ -171,19 +202,31 @@ const AdmissionsPage = () => {
                     {navigationOpen ? <X size={21} /> : <Menu size={21} />}
                 </button>
                 <nav id="admissions-navigation-links" className={navigationOpen ? 'is-open' : ''} aria-label="Admissions navigation">
-                    <a href="#top" onClick={() => setNavigationOpen(false)}>Home</a>
-                    <a href="#about" onClick={() => setNavigationOpen(false)}>About us</a>
+                    <a href="#top" className={activeNavigationSection === 'top' ? 'active' : ''}
+                       aria-current={activeNavigationSection === 'top' ? 'location' : undefined}
+                       onClick={() => handleNavigationClick('top')}>Home</a>
+                    <a href="#about" className={activeNavigationSection === 'about' ? 'active' : ''}
+                       aria-current={activeNavigationSection === 'about' ? 'location' : undefined}
+                       onClick={() => handleNavigationClick('about')}>About us</a>
                     {school?.activities?.length > 0 && (
-                        <a href="#activities" onClick={() => setNavigationOpen(false)}>Activities</a>
+                        <a href="#activities" className={activeNavigationSection === 'activities' ? 'active' : ''}
+                           aria-current={activeNavigationSection === 'activities' ? 'location' : undefined}
+                           onClick={() => handleNavigationClick('activities')}>Activities</a>
                     )}
-                    <a href="#plans" onClick={() => setNavigationOpen(false)}>Plans</a>
-                    <a href="#enquiry" onClick={() => setNavigationOpen(false)}>Enquiries</a>
-                    <a href="#account" onClick={() => setNavigationOpen(false)}>Apply</a>
+                    <a href="#plans" className={activeNavigationSection === 'plans' ? 'active' : ''}
+                       aria-current={activeNavigationSection === 'plans' ? 'location' : undefined}
+                       onClick={() => handleNavigationClick('plans')}>Plans</a>
+                    <a href="#enquiry" className={activeNavigationSection === 'enquiry' ? 'active' : ''}
+                       aria-current={activeNavigationSection === 'enquiry' ? 'location' : undefined}
+                       onClick={() => handleNavigationClick('enquiry')}>Enquiries</a>
+                    <a href="#account" className={activeNavigationSection === 'account' ? 'active' : ''}
+                       aria-current={activeNavigationSection === 'account' ? 'location' : undefined}
+                       onClick={() => handleNavigationClick('account')}>Apply</a>
                     <Link to="/login" className="admissions-nav-login" onClick={() => setNavigationOpen(false)}>Staff sign in</Link>
                 </nav>
             </header>
 
-            <section className={`admissions-hero${school?.admissionsBackgroundUrl ? ' has-custom-background' : ''}`}
+            <section data-nav-section="top" className={`admissions-hero${school?.admissionsBackgroundUrl ? ' has-custom-background' : ''}`}
                      style={school?.admissionsBackgroundUrl ? { backgroundImage: `url("${school.admissionsBackgroundUrl}")` } : undefined}>
                 <div className={`admissions-hero-copy${school?.admissionsBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow"><School size={15} /> Admissions information</span>
@@ -208,7 +251,7 @@ const AdmissionsPage = () => {
                 </div>
             </section>
 
-            <section id="about" className={`admissions-about admissions-section${school?.aboutBackgroundUrl ? ' has-custom-background' : ''}`}
+            <section id="about" data-nav-section="about" className={`admissions-about admissions-section${school?.aboutBackgroundUrl ? ' has-custom-background' : ''}`}
                      style={school?.aboutBackgroundUrl ? { backgroundImage: `url("${school.aboutBackgroundUrl}")` } : undefined}>
                 <div className={`admissions-section-heading${school?.aboutBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Get to know us</span>
@@ -249,7 +292,7 @@ const AdmissionsPage = () => {
             </section>
 
             {school?.activities?.length > 0 && (
-                <section id="activities" className="admissions-activities admissions-section">
+                <section id="activities" data-nav-section="activities" className="admissions-activities admissions-section">
                     <div className="admissions-section-heading">
                         <span className="admissions-eyebrow">Life at our school</span>
                         <h2>Activities and events.</h2>
@@ -271,7 +314,7 @@ const AdmissionsPage = () => {
                 </section>
             )}
 
-            <section id="plans" className="admissions-plans admissions-section">
+            <section id="plans" data-nav-section="plans" className="admissions-plans admissions-section">
                 <div className="admissions-section-heading">
                     <span className="admissions-eyebrow">School portal subscriptions</span>
                     <h2>Plans for your school.</h2>
@@ -301,7 +344,7 @@ const AdmissionsPage = () => {
                 )}
             </section>
 
-            <section id="account" className="admissions-account admissions-section">
+            <section id="account" data-nav-section="account" className="admissions-account admissions-section">
                 <div className="admissions-account-intro">
                     <span className="admissions-eyebrow">Your next step</span>
                     <h2>Create your applicant account first.</h2>
@@ -374,7 +417,7 @@ const AdmissionsPage = () => {
                 </div>
             </section>
 
-            <section id="enquiry" className={`admissions-enquiry admissions-section${school?.enquiryBackgroundUrl ? ' has-custom-background' : ''}`}
+            <section id="enquiry" data-nav-section="enquiry" className={`admissions-enquiry admissions-section${school?.enquiryBackgroundUrl ? ' has-custom-background' : ''}`}
                      style={school?.enquiryBackgroundUrl ? { backgroundImage: `url("${school.enquiryBackgroundUrl}")` } : undefined}>
                 <div className={`admissions-section-heading${school?.enquiryBackgroundUrl ? ' has-background-panel' : ''}`}>
                     <span className="admissions-eyebrow">Questions are welcome</span>

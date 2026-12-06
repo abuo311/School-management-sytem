@@ -16,9 +16,12 @@
     }
 
     .menu-item,
+    .stat-card,
     .learning-course-card,
     .admissions-hero-card,
-    .admissions-info-card {
+    .admissions-info-card,
+    .admissions-activity-card,
+    .admissions-plan-card {
         transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
     }
 
@@ -26,30 +29,45 @@
         transform: translateX(3px);
     }
 
+    .stat-card:hover,
     .learning-course-card:hover,
     .admissions-hero-card:hover,
-    .admissions-info-card:hover {
+    .admissions-info-card:hover,
+    .admissions-activity-card:hover,
+    .admissions-plan-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.12);
     }
 
-    .main-content .content-body > :only-child,
+    .main-content .content-body > *,
     .login-page-container,
     .admissions-page,
     .applicant-content {
         animation: app-content-enter 360ms ease-out both;
     }
 
-    .admissions-info-card {
+    .admissions-info-card,
+    .admissions-activity-card,
+    .admissions-plan-card {
         animation: app-content-enter 420ms ease-out both;
     }
 
-    .admissions-info-card:nth-child(2) {
+    .admissions-info-card:nth-child(2),
+    .admissions-activity-card:nth-child(2),
+    .admissions-plan-card:nth-child(2) {
         animation-delay: 50ms;
     }
 
-    .admissions-info-card:nth-child(3) {
+    .admissions-info-card:nth-child(3),
+    .admissions-activity-card:nth-child(3),
+    .admissions-plan-card:nth-child(3) {
         animation-delay: 100ms;
+    }
+
+    .admissions-info-card:nth-child(4),
+    .admissions-activity-card:nth-child(4),
+    .admissions-plan-card:nth-child(4) {
+        animation-delay: 150ms;
     }
 }
 
@@ -65,21 +83,37 @@
     }
 }
 
+@keyframes app-content-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .btn,
     button,
     .menu-item,
+    .stat-card,
     .learning-course-card,
     .admissions-hero-card,
-    .admissions-info-card {
-        transition: none !important;
+    .admissions-info-card,
+    .admissions-activity-card,
+    .admissions-plan-card {
+        transition: color 120ms linear, background-color 120ms linear, border-color 120ms linear,
+            box-shadow 120ms linear, filter 120ms linear !important;
     }
 
-    .main-content .content-body > :only-child,
+    .main-content .content-body > *,
     .login-page-container,
     .admissions-page,
     .applicant-content,
-    .admissions-info-card {
-        animation: none !important;
+    .admissions-info-card,
+    .admissions-activity-card,
+    .admissions-plan-card {
+        animation: app-content-fade 180ms ease-out both !important;
     }
 }

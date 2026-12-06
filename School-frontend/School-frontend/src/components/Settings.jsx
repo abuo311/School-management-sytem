@@ -467,7 +467,7 @@ const Settings = () => {
                                          style={{ height: 150 }}>
                                         {config[background.key] ? (
                                             <img src={config[background.key]} alt={`${background.label} preview`}
-                                                 className="w-100 h-100" style={{ objectFit: 'cover' }} />
+                                                 className="w-100 h-100" style={{ objectFit: 'contain' }} />
                                         ) : (
                                             <span className="small text-muted">No background image selected</span>
                                         )}
@@ -532,7 +532,7 @@ const Settings = () => {
                                                          style={{ height: 150 }}>
                                                         {activity.imageUrl
                                                             ? <img src={activity.imageUrl} alt={`${activity.title || 'Activity'} preview`}
-                                                                   className="w-100 h-100" style={{ objectFit: 'cover' }} />
+                                                                   className="w-100 h-100" style={{ objectFit: 'contain' }} />
                                                             : <span className="small text-muted">No activity photo selected</span>}
                                                     </div>
                                                     <input type="file" className="form-control form-control-sm mt-2"

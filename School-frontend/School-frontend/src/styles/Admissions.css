@@ -68,15 +68,58 @@
     font-weight: 650;
 }
 
+.admissions-nav nav a:not(.admissions-nav-login) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 0;
+    transition: color .18s ease, transform .18s ease;
+}
+
+.admissions-nav nav a:not(.admissions-nav-login)::after {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    left: 0;
+    height: 2px;
+    content: '';
+    background: var(--admissions-green);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .18s ease;
+}
+
 .admissions-nav nav a:hover,
 .admissions-footer a:hover {
     color: var(--admissions-green);
+}
+
+.admissions-nav nav a:not(.admissions-nav-login):hover {
+    transform: translateY(-1px);
+}
+
+.admissions-nav nav a.active {
+    color: var(--admissions-green);
+    font-weight: 800;
+}
+
+.admissions-nav nav a.active::after,
+.admissions-nav nav a:not(.admissions-nav-login):hover::after {
+    transform: scaleX(1);
 }
 
 .admissions-nav .admissions-nav-login {
     padding: 10px 16px;
     border: 1px solid #dfe5dd;
     border-radius: 999px;
+    transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.admissions-nav .admissions-nav-login:hover {
+    color: var(--admissions-green);
+    background: #f0f3ed;
+    border-color: #cbd9cc;
+    transform: translateY(-1px);
 }
 
 .admissions-menu-toggle {
@@ -114,7 +157,8 @@
 .admissions-enquiry.has-custom-background {
     background-position: center center;
     background-repeat: no-repeat;
-    background-size: cover;
+    background-size: contain;
+    background-color: #f0f3ed;
 }
 
 .admissions-hero-copy.has-background-panel,
@@ -322,8 +366,9 @@
 .admissions-activity-image {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
+    height: auto;
+    max-height: 480px;
+    object-fit: contain;
     background: #e8ebe4;
 }
 
@@ -638,7 +683,7 @@
     z-index: -1;
     background-position: center center;
     background-repeat: no-repeat;
-    background-size: cover;
+    background-size: contain;
     pointer-events: none;
 }
 
@@ -867,6 +912,10 @@
         background: #f0f3ed;
     }
 
+    .admissions-nav nav a:not(.admissions-nav-login).active {
+        background: #f0f3ed;
+    }
+
     .admissions-menu-toggle {
         display: inline-flex;
         flex: 0 0 auto;
@@ -904,7 +953,7 @@
     .admissions-enquiry.has-custom-background,
     .applicant-portal-background {
         background-position: center center;
-        background-size: cover;
+        background-size: contain;
     }
 
     .admissions-section {
@@ -938,5 +987,18 @@
 
     .admissions-footer {
         flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admissions-nav nav a:not(.admissions-nav-login),
+    .admissions-nav .admissions-nav-login,
+    .admissions-nav nav a:not(.admissions-nav-login)::after {
+        transition: color 120ms linear, background-color 120ms linear, border-color 120ms linear;
+    }
+
+    .admissions-nav nav a:not(.admissions-nav-login):hover,
+    .admissions-nav .admissions-nav-login:hover {
+        transform: none;
     }
 }
