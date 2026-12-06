@@ -1,0 +1,20 @@
+.settings-image-preview {
+    width: 100%;
+    min-height: 120px;
+    max-height: 260px;
+    aspect-ratio: 16 / 9;
+}
+
+.settings-image-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+@media (max-width: 575.98px) {
+    .settings-image-preview {
+        min-height: 110px;
+        max-height: 220px;
+    }
+}

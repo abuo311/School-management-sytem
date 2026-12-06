@@ -373,8 +373,9 @@
 .admissions-activity-image {
     display: block;
     width: 100%;
-    height: auto;
-    max-height: 480px;
+    height: clamp(200px, 32vw, 390px);
+    max-height: 55vh;
+    margin-inline: auto;
     object-fit: contain;
     background: #e8ebe4;
 }
@@ -1020,6 +1021,11 @@
 
     .admissions-hero-card {
         padding: 24px;
+    }
+
+    .admissions-activity-image {
+        height: clamp(160px, 58vw, 280px);
+        max-height: 45vh;
     }
 
     .admissions-hero.has-custom-background,

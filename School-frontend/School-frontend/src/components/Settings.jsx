@@ -1,27 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import API, { getSchoolSettings } from '../services/api';
 import { Save, Building2, UserCheck, Signature, Plus, Trash2, Image as ImageIcon, Calendar, MessageSquare, MapPin, AlertTriangle, RotateCcw, CreditCard } from 'lucide-react';
+import '../styles/Settings.css';
 
 const WEBSITE_BACKGROUND_FIELDS = [
     {
         key: 'admissionsBackgroundUrl',
         label: 'Admissions welcome banner',
-        description: 'Shown behind the public admissions page welcome banner.'
+        description: 'Shown behind the public admissions page welcome banner and scaled to fit without cropping.'
     },
     {
         key: 'aboutBackgroundUrl',
         label: 'About section',
-        description: 'Shown behind the public school information section.'
+        description: 'Shown behind the public school information section and scaled to fit without cropping.'
     },
     {
         key: 'enquiryBackgroundUrl',
         label: 'Enquiries section',
-        description: 'Shown behind the public enquiries form.'
+        description: 'Shown behind the public enquiries form and scaled to fit without cropping.'
     },
     {
         key: 'applicationBackgroundUrl',
         label: 'Applicant application form',
-        description: 'Shown behind the learner and parent/guardian application form.'
+        description: 'Shown behind the learner and parent/guardian application form and scaled to fit without cropping.'
     }
 ];
 
@@ -463,11 +464,12 @@ const Settings = () => {
                             {WEBSITE_BACKGROUND_FIELDS.map(background => (
                                 <div className="col-md-6" key={background.key}>
                                     <label className="small fw-bold mb-1 d-block">{background.label}</label>
-                                    <div className="border rounded-3 mb-2 overflow-hidden bg-light d-flex align-items-center justify-content-center"
-                                         style={{ height: 150 }}>
+                                    <div className="settings-image-preview border rounded-3 mb-2 overflow-hidden bg-light d-flex align-items-center justify-content-center">
                                         {config[background.key] ? (
-                                            <img src={config[background.key]} alt={`${background.label} preview`}
-                                                 className="w-100 h-100" style={{ objectFit: 'contain' }} />
+                                            <img
+                                                src={config[background.key]}
+                                                alt={`${background.label} preview`}
+                                            />
                                         ) : (
                                             <span className="small text-muted">No background image selected</span>
                                         )}
@@ -528,11 +530,14 @@ const Settings = () => {
                                                 </div>
                                                 <div className="col-md-5">
                                                     <label className="small fw-bold mb-1 d-block">Activity photo (optional)</label>
-                                                    <div className="border rounded-3 overflow-hidden bg-light d-flex align-items-center justify-content-center"
-                                                         style={{ height: 150 }}>
+                                                    <div className="settings-image-preview border rounded-3 overflow-hidden bg-light d-flex align-items-center justify-content-center">
                                                         {activity.imageUrl
-                                                            ? <img src={activity.imageUrl} alt={`${activity.title || 'Activity'} preview`}
-                                                                   className="w-100 h-100" style={{ objectFit: 'contain' }} />
+                                                            ? (
+                                                                <img
+                                                                    src={activity.imageUrl}
+                                                                    alt={`${activity.title || 'Activity'} preview`}
+                                                                />
+                                                            )
                                                             : <span className="small text-muted">No activity photo selected</span>}
                                                     </div>
                                                     <input type="file" className="form-control form-control-sm mt-2"
