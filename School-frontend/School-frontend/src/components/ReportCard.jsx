@@ -178,10 +178,18 @@ const ReportCard = () => {
         }
     };
 
+    const captureReportCanvas = (element) => html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        windowWidth: 1024,
+        windowHeight: 1448
+    });
+
     const generatePdfBlob = async (studentId) => {
         const element = document.getElementById(`report-page-${studentId}`);
         if (!element) throw new Error("Report element not found");
-        const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const canvas = await captureReportCanvas(element);
         const imgData = canvas.toDataURL('image/png');
         const pdf = new jsPDF('p', 'mm', 'a4');
         pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
@@ -252,7 +260,7 @@ const ReportCard = () => {
         try {
             for (let i = 0; i < reportElements.length; i++) {
                 const element = reportElements[i];
-                const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                const canvas = await captureReportCanvas(element);
                 const imgData = canvas.toDataURL('image/png');
                 if (i > 0) pdf.addPage();
                 pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
@@ -270,6 +278,11 @@ const ReportCard = () => {
         <div className="container-fluid py-4 bg-light min-vh-100 text-start">
             <style>
                 {`
+                    @page {
+                        size: A4 portrait;
+                        margin: 0;
+                    }
+
                     /* Base Desktop Styling */
                     .report-wrapper {
                         width: 100%;
@@ -402,25 +415,88 @@ const ReportCard = () => {
                     }
 
                     @media print {
+                        html, body {
+                            width: 210mm !important;
+                            min-width: 210mm !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
                         body * { visibility: hidden; }
                         #report-container, #report-container * { visibility: visible; }
-                        #report-container { position: absolute; left: 0; top: 0; width: 100% !important; }
+                        #report-container {
+                            position: absolute;
+                            left: 0;
+                            top: 0;
+                            width: 210mm !important;
+                            margin: 0 !important;
+                        }
                         .no-print { display: none !important; }
                         .report-page, .report-header, .report-table thead th {
                             -webkit-print-color-adjust: exact !important;
                             print-color-adjust: exact !important;
                         }
-                        .report-wrapper { overflow: visible !important; height: auto !important; }
+                        .report-wrapper {
+                            display: block !important;
+                            width: 210mm !important;
+                            height: 297mm !important;
+                            max-width: none !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            overflow: hidden !important;
+                            box-shadow: none !important;
+                            break-inside: avoid !important;
+                            page-break-inside: avoid !important;
+                        }
                         .report-page {
+                            display: flex !important;
+                            width: 210mm !important;
+                            min-width: 210mm !important;
+                            max-width: none !important;
                             transform: none !important;
-                            height: 296mm !important;
+                            height: 297mm !important;
+                            min-height: 297mm !important;
+                            max-height: 297mm !important;
+                            aspect-ratio: auto !important;
                             page-break-after: always !important;
+                            break-after: page !important;
                             border: none !important;
                             margin: 0 !important;
                             box-shadow: none !important;
                             overflow: hidden !important;
                             scrollbar-width: none !important;
                             -ms-overflow-style: none !important;
+                            font-size: 0.8rem !important;
+                            line-height: 1.2 !important;
+                        }
+                        #report-container > .report-wrapper:last-child .report-page {
+                            page-break-after: auto !important;
+                            break-after: auto !important;
+                        }
+                        .report-page .report-header {
+                            padding: 6mm !important;
+                            text-align: left !important;
+                        }
+                        .report-page .report-header-logo {
+                            width: 58px !important;
+                            height: 58px !important;
+                        }
+                        .report-page .report-headline {
+                            font-size: 1.05rem !important;
+                        }
+                        .report-page .p-2 {
+                            padding: 6px !important;
+                        }
+                        .report-page .col-3 {
+                            flex: 0 0 25% !important;
+                            max-width: 25% !important;
+                        }
+                        .report-page .report-table {
+                            font-size: 0.72rem !important;
+                        }
+                        .report-page .report-table th,
+                        .report-page .report-table td {
+                            padding: 3px 4px !important;
+                            line-height: 1.15 !important;
                         }
                         .report-page::-webkit-scrollbar {
                             display: none !important;
