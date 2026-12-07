@@ -41,7 +41,7 @@ public class ResultDeliveryService {
                 String message = String.format(
                         "Dear Parent, the %s term report for %s %s is ready. " +
                                 "Total Score: %.1f. Position: %d of %d. " +
-                                "Visit the portal for details. - EXCELSIOR ACADEMY",
+                                "Visit the portal for details. - EDUMANAGER ACADEMY",
                         term, student.getFirstName(), student.getLastName(),
                         res.getTotalScore(), res.getPosition(), res.getClassSize());
 
